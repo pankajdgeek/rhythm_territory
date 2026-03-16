@@ -10,7 +10,17 @@
  *   'Wed Mar 20 2026' → BPM: 101
  *   'Thu Mar 21 2026' → BPM: 126
  *
- * Public API: window.BeatGenerator.seededRNG, window.BeatGenerator.generateBeat
+ * S03 — 7-Day Beat Pack seeds and BPM verification:
+ *   '2026-03-18' → BPM: 124  (fast, high energy)
+ *   '2026-03-19' → BPM: 97   (slow, groove-focused)
+ *   '2026-03-20' → BPM: 113  (mid-tempo, balanced density)
+ *   '2026-03-21' → BPM: 130  (maximum BPM, intense drop)
+ *   '2026-03-22' → BPM: 104  (relaxed, syncopated)
+ *   '2026-03-23' → BPM: 119  (driving, heavy bass)
+ *   '2026-03-24' → BPM: 91   (slow closer, reflective feel)
+ *
+ * Public API: window.BeatGenerator.seededRNG, window.BeatGenerator.generateBeat,
+ *             window.BeatGenerator.BEAT_SEEDS
  */
 
 (function (global) {
@@ -255,6 +265,22 @@
   }
 
   // =========================================================================
+  // S03-T01: BEAT_SEEDS — 7-day pre-generated beat pack
+  // Each entry is an ISO date string used as the seed for that day's beat.
+  // Seeds chosen to produce audibly distinct BPMs and densities (see file header).
+  // =========================================================================
+
+  var BEAT_SEEDS = [
+    '2026-03-18', // Day 1: BPM ~124, fast opener
+    '2026-03-19', // Day 2: BPM ~97,  slow groove
+    '2026-03-20', // Day 3: BPM ~113, balanced mid-tempo
+    '2026-03-21', // Day 4: BPM ~130, intense maximum
+    '2026-03-22', // Day 5: BPM ~104, relaxed syncopated
+    '2026-03-23', // Day 6: BPM ~119, driving bass
+    '2026-03-24', // Day 7: BPM ~91,  slow reflective closer
+  ];
+
+  // =========================================================================
   // Public API
   // =========================================================================
 
@@ -263,6 +289,7 @@
     mulberry32: mulberry32,
     generateBeat: generateBeat,
     FALLBACK_BEATS: FALLBACK_BEATS,
+    BEAT_SEEDS: BEAT_SEEDS,
   };
 
 }(window));

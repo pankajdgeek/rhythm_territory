@@ -923,6 +923,101 @@
   }
   .settings-btn:hover, .settings-btn:active { color: var(--text); }
 
+  /* ===== SATISFACTION RATING (S03-T04) ===== */
+  .satisfaction-card {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 16px;
+    margin: 12px 0 0;
+    text-align: center;
+    animation: cardSlideUp 0.5s ease backwards 0.75s;
+  }
+  .satisfaction-title {
+    font-size: 13px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+  }
+  .satisfaction-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+  }
+  .satisfaction-btn {
+    width: 44px;
+    height: 44px;
+    border: 2px solid var(--surface2);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--text);
+    font-size: 18px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .satisfaction-btn:active,
+  .satisfaction-btn.selected {
+    background: var(--player-dim);
+    border-color: var(--player);
+    color: var(--player-bright);
+    transform: scale(1.1);
+  }
+  .satisfaction-thanks {
+    font-size: 12px;
+    color: var(--player-bright);
+    margin-top: 8px;
+    display: none;
+  }
+
+  /* ===== DAY-GATE STATES (S03-T02) ===== */
+  .already-played-msg,
+  .all-done-msg {
+    margin: 12px 24px 20px;
+    padding: 14px 16px;
+    background: var(--surface);
+    border-radius: 16px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.5;
+    display: none;
+  }
+  .already-played-msg.visible,
+  .all-done-msg.visible {
+    display: block;
+  }
+  .already-played-msg strong,
+  .all-done-msg strong {
+    color: var(--text);
+    display: block;
+    font-size: 15px;
+    margin-bottom: 4px;
+  }
+
+  /* ===== ANALYTICS EXPORT BUTTON (S03-T05) ===== */
+  .analytics-export-btn {
+    margin: 0 24px 12px;
+    padding: 12px;
+    border: 1.5px solid var(--surface2);
+    border-radius: 14px;
+    background: transparent;
+    color: var(--text-dim);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    width: calc(100% - 48px);
+    text-align: center;
+    letter-spacing: 0.3px;
+    display: none;
+  }
+  .analytics-export-btn.visible {
+    display: block;
+  }
+
   /* ===== LEADERBOARD SCREEN ===== */
   .leaderboard-content {
     flex: 1;
@@ -1039,11 +1134,25 @@
       </div>
     </div>
 
-    <button class="play-button" onclick="showScreen('gameplay')">
+    <button class="play-button" id="playButton" onclick="handlePlayButtonTap()">
       ▶ &nbsp;PLAY TODAY'S BEAT
     </button>
 
+    <div class="already-played-msg" id="alreadyPlayedMsg">
+      <strong>Come back tomorrow</strong>
+      You've already played today's beat. See you tomorrow!
+    </div>
+
+    <div class="all-done-msg" id="allDoneMsg">
+      <strong>You've completed all 7 days!</strong>
+      Thank you for testing Rhythm Territory. Export your analytics to share results.
+    </div>
+
     <div class="next-beat-timer" id="nextBeatTimer">Next beat in: 14h 23m</div>
+
+    <button class="analytics-export-btn" id="analyticsExportBtn" onclick="exportAnalytics()">
+      Export Analytics (S03)
+    </button>
 
     <div class="nav-bar">
       <div class="nav-item active"><div class="nav-icon">⬡</div><div class="nav-label">Map</div></div>
@@ -1168,6 +1277,19 @@
 🟩🟨🟩🟩⬜<br>
 🟩🟩🟩🟨🟩<br>
 🎵 Day 9 | 89.2% | +4 territory
+      </div>
+
+      <!-- S03-T04: Satisfaction rating — shown only in S03 daily mode -->
+      <div class="satisfaction-card" id="satisfactionCard" style="display:none;">
+        <div class="satisfaction-title">How satisfying was today's beat? (1–5)</div>
+        <div class="satisfaction-buttons">
+          <button class="satisfaction-btn" onclick="rateSatisfaction(1)">1</button>
+          <button class="satisfaction-btn" onclick="rateSatisfaction(2)">2</button>
+          <button class="satisfaction-btn" onclick="rateSatisfaction(3)">3</button>
+          <button class="satisfaction-btn" onclick="rateSatisfaction(4)">4</button>
+          <button class="satisfaction-btn" onclick="rateSatisfaction(5)">5</button>
+        </div>
+        <div class="satisfaction-thanks" id="satisfactionThanks">Thanks for your feedback!</div>
       </div>
 
       <div class="results-buttons">
@@ -2044,7 +2166,11 @@ function startGameplay() {
   document.getElementById('comboNum').textContent = '0';
 
   // --- Generate beat using BeatGenerator ---
-  const dailySeed = new URLSearchParams(location.search).get('seed') || new Date().toDateString();
+  // S03-T02: prefer S03 seed if set by handlePlayButtonTap(), then URL param, then date fallback
+  var dailySeed = window._s03Seed
+    || new URLSearchParams(location.search).get('seed')
+    || new Date().toDateString();
+  window._s03Seed = null; // consume once
   currentBeat = BeatGenerator.generateBeat(dailySeed);
   console.log('[Gameplay] Seed:', dailySeed, '| BPM:', currentBeat.bpm, '| Taps:', currentBeat.tapTargets.length);
 
@@ -2493,6 +2619,12 @@ function applyAndShowResults() {
   // --- Record full session in play history & persist ---
   const sessionDurationMs = gameStart ? (Date.now() - gameStart) : 0;
   const sessionSeed = currentBeat ? currentBeat.seed : null;
+
+  // S03-T03: include dayIndex and satisfactionRating in session record
+  const s03DayIndex = (appState.simulatedDailyStartDate)
+    ? getCurrentDayIndex(appState.simulatedDailyStartDate)
+    : null;
+
   appState.playHistory.push({
     date: new Date().toISOString(),
     beatSeed: sessionSeed,
@@ -2500,7 +2632,9 @@ function applyAndShowResults() {
     territoryDelta: delta,
     tapHistory: taps.map(t => ({ tier: t.tier, time: t.time })),
     completedFullSession: sessionDurationMs >= 55000, // ~60s with tolerance
-    durationMs: sessionDurationMs
+    durationMs: sessionDurationMs,
+    dayIndex: s03DayIndex,          // S03-T03
+    satisfactionRating: null,       // S03-T03: filled in by rateSatisfaction()
   });
   // Keep history to last 30 sessions
   if (appState.playHistory.length > 30) appState.playHistory = appState.playHistory.slice(-30);
@@ -2637,6 +2771,27 @@ function applyAndShowResults() {
     const emojiText = generateEmojiShare(currentSession);
     shareSection.innerHTML = emojiText.replace(/\n/g, '<br>');
   }
+
+  // S03-T04: Show satisfaction card when in S03 daily mode and days remain
+  var satisfactionCard = document.getElementById('satisfactionCard');
+  var satisfactionThanks = document.getElementById('satisfactionThanks');
+  if (satisfactionCard) {
+    var inS03Mode = !!(appState.simulatedDailyStartDate);
+    var s03Complete = inS03Mode && s03DayIndex >= ((window.BeatGenerator && BeatGenerator.BEAT_SEEDS) ? BeatGenerator.BEAT_SEEDS.length : 7);
+    if (inS03Mode && !s03Complete) {
+      satisfactionCard.style.display = 'block';
+      // Reset button states
+      document.querySelectorAll('.satisfaction-btn').forEach(function(btn) {
+        btn.classList.remove('selected');
+      });
+      if (satisfactionThanks) satisfactionThanks.style.display = 'none';
+    } else {
+      satisfactionCard.style.display = 'none';
+    }
+  }
+
+  // S03-T02: Update home screen day gate after a session
+  updateHomeDayGate();
 
 }
 
@@ -3062,14 +3217,208 @@ document.addEventListener('keydown', function(e) {
 // ===== RESIZE HANDLING =====
 window.addEventListener('resize', drawHexMap);
 
+// ===== S03: DAILY GATE + ANALYTICS =====
+
+/**
+ * getCurrentDayIndex(startDateStr)
+ * Returns the 0-based day index elapsed since startDateStr.
+ * '?forceDay=N' URL param overrides the computed value (for testing).
+ * @param {string} startDateStr - ISO date string 'YYYY-MM-DD'
+ * @returns {number} 0–6 for valid days, 7+ means all days completed
+ */
+function getCurrentDayIndex(startDateStr) {
+  // URL param override for testing
+  var forceDay = new URLSearchParams(location.search).get('forceDay');
+  if (forceDay !== null) {
+    var n = parseInt(forceDay, 10);
+    if (!isNaN(n)) return n;
+  }
+
+  if (!startDateStr) return 0;
+
+  // Parse dates as local midnight to avoid timezone skew
+  var startParts = startDateStr.split('-');
+  var startLocal = new Date(
+    parseInt(startParts[0], 10),
+    parseInt(startParts[1], 10) - 1,
+    parseInt(startParts[2], 10)
+  );
+
+  var now = new Date();
+  var todayLocal = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  var diffMs = todayLocal - startLocal;
+  var diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  return Math.max(0, diffDays);
+}
+
+/**
+ * getTodayDateString()
+ * Returns today's date as 'YYYY-MM-DD'.
+ */
+function getTodayDateString() {
+  var now = new Date();
+  var y = now.getFullYear();
+  var m = String(now.getMonth() + 1).padStart(2, '0');
+  var d = String(now.getDate()).padStart(2, '0');
+  return y + '-' + m + '-' + d;
+}
+
+/**
+ * hasPlayedToday()
+ * Returns true if the most recent playHistory entry has today's date.
+ */
+function hasPlayedToday() {
+  if (!appState.playHistory || appState.playHistory.length === 0) return false;
+  var last = appState.playHistory[appState.playHistory.length - 1];
+  if (!last.date) return false;
+  var lastDate = last.date.substring(0, 10); // 'YYYY-MM-DD'
+  return lastDate === getTodayDateString();
+}
+
+/**
+ * updateHomeDayGate()
+ * Shows/hides the play button and day-gate messages based on S03 state.
+ */
+function updateHomeDayGate() {
+  var playBtn      = document.getElementById('playButton');
+  var alreadyMsg   = document.getElementById('alreadyPlayedMsg');
+  var allDoneMsg   = document.getElementById('allDoneMsg');
+  var exportBtn    = document.getElementById('analyticsExportBtn');
+  var nextTimer    = document.getElementById('nextBeatTimer');
+
+  // Not in S03 mode — show normal play button
+  if (!appState.simulatedDailyStartDate) {
+    if (playBtn)    { playBtn.style.display = ''; }
+    if (alreadyMsg) { alreadyMsg.classList.remove('visible'); }
+    if (allDoneMsg) { allDoneMsg.classList.remove('visible'); }
+    if (exportBtn)  { exportBtn.classList.remove('visible'); }
+    return;
+  }
+
+  var dayIndex = getCurrentDayIndex(appState.simulatedDailyStartDate);
+  var BEAT_SEEDS = (window.BeatGenerator && BeatGenerator.BEAT_SEEDS) ? BeatGenerator.BEAT_SEEDS : [];
+  var totalDays = BEAT_SEEDS.length || 7;
+
+  // Export button visible whenever in S03 mode with any history
+  if (exportBtn && appState.playHistory && appState.playHistory.length > 0) {
+    exportBtn.classList.add('visible');
+  }
+
+  if (dayIndex >= totalDays) {
+    // All 7 days complete
+    if (playBtn)    { playBtn.style.display = 'none'; }
+    if (alreadyMsg) { alreadyMsg.classList.remove('visible'); }
+    if (allDoneMsg) { allDoneMsg.classList.add('visible'); }
+    if (nextTimer)  { nextTimer.style.display = 'none'; }
+    if (exportBtn)  { exportBtn.classList.add('visible'); }
+    return;
+  }
+
+  if (hasPlayedToday()) {
+    // Already played today
+    if (playBtn)    { playBtn.style.display = 'none'; }
+    if (alreadyMsg) { alreadyMsg.classList.add('visible'); }
+    if (allDoneMsg) { allDoneMsg.classList.remove('visible'); }
+    if (nextTimer)  { nextTimer.textContent = 'Day ' + (dayIndex + 1) + ' of 7 complete'; }
+    return;
+  }
+
+  // Ready to play today's beat
+  if (playBtn)    { playBtn.style.display = ''; playBtn.textContent = '\u25b6\u00a0\u00a0PLAY DAY ' + (dayIndex + 1) + ' OF 7'; }
+  if (alreadyMsg) { alreadyMsg.classList.remove('visible'); }
+  if (allDoneMsg) { allDoneMsg.classList.remove('visible'); }
+  if (nextTimer)  { nextTimer.textContent = 'Beat ' + (dayIndex + 1) + ' of 7 \u2014 play once today'; }
+}
+
+/**
+ * handlePlayButtonTap()
+ * Determines the correct seed based on S03 day index, then starts gameplay.
+ */
+function handlePlayButtonTap() {
+  if (appState.simulatedDailyStartDate) {
+    var dayIndex = getCurrentDayIndex(appState.simulatedDailyStartDate);
+    var BEAT_SEEDS = (window.BeatGenerator && BeatGenerator.BEAT_SEEDS) ? BeatGenerator.BEAT_SEEDS : [];
+    if (dayIndex < BEAT_SEEDS.length) {
+      // Store current dayIndex for session record
+      window._currentDayIndex = dayIndex;
+      // Inject seed into URL param so startGameplay() picks it up
+      window._s03Seed = BEAT_SEEDS[dayIndex];
+    }
+  }
+  showScreen('gameplay');
+}
+
+/**
+ * rateSatisfaction(rating)
+ * Stores the satisfaction rating (1–5) into the most recent playHistory entry.
+ * @param {number} rating
+ */
+function rateSatisfaction(rating) {
+  if (!appState.playHistory || appState.playHistory.length === 0) return;
+  var last = appState.playHistory[appState.playHistory.length - 1];
+  last.satisfactionRating = rating;
+  saveState(appState);
+
+  // Update button visuals
+  document.querySelectorAll('.satisfaction-btn').forEach(function(btn, i) {
+    btn.classList.toggle('selected', (i + 1) === rating);
+  });
+
+  // Show thanks message
+  var thanks = document.getElementById('satisfactionThanks');
+  if (thanks) thanks.style.display = 'block';
+
+  console.log('[S03] Satisfaction rating saved:', rating);
+}
+
+/**
+ * exportAnalytics()
+ * Downloads playHistory as rt_analytics_YYYY-MM-DD.json.
+ */
+function exportAnalytics() {
+  try {
+    var today = getTodayDateString();
+    var exportData = {
+      exportedAt: new Date().toISOString(),
+      simulatedDailyStartDate: appState.simulatedDailyStartDate,
+      playHistory: appState.playHistory || []
+    };
+    var blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+    var url  = URL.createObjectURL(blob);
+    var a    = document.createElement('a');
+    a.href     = url;
+    a.download = 'rt_analytics_' + today + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    console.log('[S03] Analytics exported');
+  } catch (err) {
+    console.error('[S03] Analytics export failed:', err);
+  }
+}
+
 // ===== BOOT: load persisted state =====
 document.addEventListener('DOMContentLoaded', function() {
   appState = loadState();
+
+  // S03-T02: Initialize simulatedDailyStartDate on first run
+  if (!appState.simulatedDailyStartDate) {
+    appState.simulatedDailyStartDate = getTodayDateString();
+    saveState(appState);
+    console.log('[S03] Daily start date initialized:', appState.simulatedDailyStartDate);
+  }
+
   console.log('[Persistence] State loaded. Hexes owned:', countPlayerHexes(),
               '| Sessions played:', appState.playHistory.length,
-              '| Streak:', appState.streakCount);
+              '| Streak:', appState.streakCount,
+              '| S03 start:', appState.simulatedDailyStartDate);
+
   // Sync all home screen stats on load
   updateHomeStats();
+  // Apply day gate state
+  updateHomeDayGate();
   // Initialize territory animation state to match loaded grid
   if (appState.hexGrid) {
     initAnimState(appState.hexGrid.length, appState.hexGrid[0].length);
