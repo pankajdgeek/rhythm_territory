@@ -3037,9 +3037,7 @@ function generateEmojiShare(sessionRecord) {
   const deltaStr = delta >= 0 ? '+' + delta : '' + delta;
   const header = '🎵 Day ' + dayNum + ' | ' + accuracyPct.toFixed(1) + '% | ' + deltaStr + ' territory';
 
-  return rows.join('
-') + '
-' + header;
+  return rows.join('\n') + '\n' + header;
 }
 
 function copyShareText() {
@@ -3065,8 +3063,7 @@ function copyShareText() {
 
   // Update share section display
   const shareSection = document.querySelector('.share-section');
-  if (shareSection) shareSection.innerHTML = text.replace(/
-/g, '<br>');
+  if (shareSection) shareSection.innerHTML = text.replace(/\n/g, '<br>');
 
   // Copy to clipboard
   const shareBtn = document.querySelector('.results-buttons .btn-primary');
