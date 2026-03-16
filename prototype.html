@@ -1,0 +1,1973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Rhythm Territory — Visual Prototype</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --text: #e8e8f0;
+    --text-dim: #6a6a80;
+    --player-hue: 280;
+    --player: oklch(0.65 0.25 var(--player-hue));
+    --player-bright: oklch(0.78 0.28 var(--player-hue));
+    --player-dim: oklch(0.35 0.15 var(--player-hue));
+    --rival1: oklch(0.60 0.22 150);
+    --rival2: oklch(0.60 0.22 30);
+    --rival3: oklch(0.60 0.22 200);
+    --perfect: oklch(0.75 0.22 145);
+    --great: oklch(0.70 0.20 200);
+    --good: oklch(0.70 0.18 80);
+    --ok: oklch(0.65 0.15 60);
+    --miss: oklch(0.50 0.15 15);
+    --unowned: #1e1e2a;
+  }
+
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .phone-frame {
+    width: 390px;
+    height: 844px;
+    background: var(--bg);
+    border-radius: 44px;
+    border: 3px solid #2a2a3a;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 0 60px rgba(120, 60, 200, 0.15), 0 0 120px rgba(120, 60, 200, 0.05);
+  }
+
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+    animation: screenSlideIn 0.4s ease;
+  }
+  .screen.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  @keyframes screenSlideIn {
+    from { transform: translateY(15px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  /* ===== STATUS BAR ===== */
+  .status-bar {
+    height: 54px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 0 28px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  /* ===== HOME SCREEN ===== */
+  .home-header {
+    padding: 8px 24px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .home-header h1 {
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    background: linear-gradient(135deg, var(--player-bright), var(--player));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .streak-badge {
+    background: var(--surface2);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    position: relative;
+  }
+  .streak-badge .fire { font-size: 16px; }
+  .streak-shield {
+    font-size: 12px;
+    margin-left: 4px;
+    opacity: 0.7;
+  }
+
+  .season-bar {
+    margin: 0 24px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border-radius: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+  }
+  .season-bar .label { color: var(--text-dim); }
+  .season-bar .value { font-weight: 700; }
+  .season-progress {
+    width: 100%;
+    height: 3px;
+    background: var(--surface2);
+    border-radius: 2px;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+  .season-progress-fill {
+    height: 100%;
+    width: 64%;
+    background: linear-gradient(90deg, var(--player), var(--player-bright));
+    border-radius: 2px;
+  }
+
+  .hex-map-container {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    margin: 16px 0;
+  }
+  #hexMap {
+    width: 100%;
+    height: 100%;
+  }
+
+  .map-stats {
+    display: flex;
+    justify-content: space-around;
+    padding: 0 24px 8px;
+  }
+  .map-stat {
+    text-align: center;
+  }
+  .map-stat .num {
+    font-size: 24px;
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--player-bright), var(--player));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .map-stat .lbl {
+    font-size: 10px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 2px;
+  }
+
+  .play-button {
+    margin: 12px 24px 20px;
+    padding: 18px;
+    border: none;
+    border-radius: 20px;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    background: linear-gradient(135deg, var(--player), var(--player-bright));
+    color: white;
+    text-transform: uppercase;
+    position: relative;
+    overflow: hidden;
+  }
+  .play-button::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent, rgba(255,255,255,0.15));
+    border-radius: 20px;
+  }
+  .play-button:active { transform: scale(0.97); }
+
+  .next-beat-timer {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 20px;
+    letter-spacing: 0.5px;
+  }
+
+  /* ===== GAMEPLAY SCREEN ===== */
+  .gameplay-bg {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 60%, rgba(120,60,200,0.08), transparent 70%);
+  }
+
+  .gameplay-top {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 12px 24px 0;
+  }
+  .phase-indicator {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--player-bright);
+    opacity: 0.8;
+  }
+  .combo-display {
+    text-align: right;
+  }
+  .combo-num {
+    font-size: 36px;
+    font-weight: 900;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--player-bright), var(--player));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .combo-label {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+  }
+  .score-hud {
+    position: absolute;
+    bottom: 130px;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    z-index: 5;
+    pointer-events: none;
+  }
+  .accuracy-pct {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--player-bright);
+    letter-spacing: 1px;
+  }
+  .hit-counter {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .gameplay-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+  }
+
+  #gameplayCanvas {
+    width: 100%;
+    height: 100%;
+  }
+
+  .accuracy-flash {
+    position: absolute;
+    top: 45%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 28px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    opacity: 0;
+    z-index: 10;
+    pointer-events: none;
+    text-shadow: 0 0 30px currentColor;
+  }
+
+  .phase-flash {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.5);
+    font-size: 48px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--player-bright);
+    opacity: 0;
+    z-index: 8;
+    pointer-events: none;
+    text-shadow: 0 0 40px var(--player);
+  }
+
+  .screen.shake #gameplayCanvas {
+    animation: screenShake 0.15s ease-out;
+  }
+
+  @keyframes screenShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    75% { transform: translateX(3px); }
+  }
+
+  .progress-bar {
+    position: absolute;
+    bottom: 100px;
+    left: 24px;
+    right: 24px;
+    height: 3px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 2px;
+    z-index: 5;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--player-dim), var(--player-bright));
+    border-radius: 2px;
+    transition: width 0.1s linear;
+  }
+  .progress-phases {
+    position: absolute;
+    bottom: 108px;
+    left: 24px;
+    right: 24px;
+    display: flex;
+    justify-content: space-between;
+    z-index: 5;
+  }
+  .progress-phase {
+    font-size: 8px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    opacity: 0.5;
+  }
+  .progress-phase.active-phase { opacity: 1; color: var(--player-bright); }
+
+  .tap-zone {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 200px;
+    height: 80px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    cursor: pointer;
+  }
+  .tap-ring {
+    width: 56px;
+    height: 56px;
+    border: 3px solid var(--player);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.08s ease;
+    animation: breathingPulse 2s ease-in-out infinite;
+  }
+  .tap-ring-inner {
+    width: 20px;
+    height: 20px;
+    background: var(--player);
+    border-radius: 50%;
+    opacity: 0.6;
+  }
+  .tap-zone:active .tap-ring {
+    border-color: var(--player-bright);
+    transform: scale(0.9);
+    box-shadow: 0 0 30px var(--player);
+    animation: none;
+  }
+  .tap-zone:active .tap-ring-inner {
+    opacity: 1;
+    background: var(--player-bright);
+  }
+  .tap-label {
+    font-size: 10px;
+    color: var(--text-dim);
+    opacity: 0.3;
+    margin-top: 6px;
+    letter-spacing: 1px;
+  }
+
+  @keyframes breathingPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+  }
+
+  .countdown-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 10, 15, 0.95);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .countdown-overlay.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+  .countdown-text {
+    font-size: 120px;
+    font-weight: 900;
+    color: var(--player);
+    text-shadow: 0 0 60px var(--player);
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  .countdown-text.show {
+    animation: countdownPulse 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes countdownPulse {
+    0% { transform: scale(0.3); opacity: 1; }
+    100% { transform: scale(1.2); opacity: 0; }
+  }
+
+  .particle {
+    position: absolute;
+    pointer-events: none;
+    border-radius: 50%;
+  }
+
+  /* ===== RESULTS SCREEN ===== */
+  .results-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 24px 40px;
+    overflow-y: auto;
+  }
+
+  .results-header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .results-score {
+    font-size: 72px;
+    font-weight: 900;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--player-bright), var(--player));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    min-height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .results-pct {
+    font-size: 18px;
+    font-weight: 300;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin: 20px auto;
+    max-width: 260px;
+  }
+  .results-cell {
+    aspect-ratio: 1;
+    border-radius: 6px;
+    animation: cellPop 0.4s ease backwards;
+    box-shadow: none;
+    transition: box-shadow 0.3s ease;
+  }
+  .results-cell.perfect {
+    box-shadow: 0 0 12px var(--perfect);
+  }
+  @keyframes cellPop {
+    from { transform: scale(0); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .results-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 20px 0;
+  }
+  .result-stat-card {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 14px;
+    text-align: center;
+    animation: cardSlideUp 0.5s ease backwards;
+  }
+  .result-stat-card:nth-child(1) { animation-delay: 0.2s; }
+  .result-stat-card:nth-child(2) { animation-delay: 0.3s; }
+  .result-stat-card:nth-child(3) { animation-delay: 0.4s; }
+  .result-stat-card:nth-child(4) { animation-delay: 0.5s; }
+
+  @keyframes cardSlideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .result-stat-card .val {
+    font-size: 22px;
+    font-weight: 800;
+  }
+  .result-stat-card .lbl {
+    font-size: 10px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 4px;
+  }
+
+  .ghost-comparison {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 14px;
+    margin: 8px 0;
+    font-size: 12px;
+    animation: cardSlideUp 0.5s ease backwards 0.6s;
+  }
+  .ghost-comp-title {
+    color: var(--text-dim);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .ghost-comp-bars {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+  }
+  .ghost-comp-bar {
+    flex: 1;
+    text-align: center;
+  }
+  .ghost-comp-value {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .ghost-comp-name {
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+  .ghost-comp-meter {
+    background: var(--surface2);
+    height: 4px;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .ghost-comp-fill {
+    height: 100%;
+    background: var(--player-bright);
+    border-radius: 2px;
+  }
+
+  .territory-change {
+    background: var(--surface);
+    border-radius: 16px;
+    padding: 16px;
+    margin: 8px 0;
+    text-align: center;
+    animation: cardSlideUp 0.5s ease backwards 0.55s;
+  }
+  .territory-change .delta {
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--perfect);
+  }
+  .territory-change .desc {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  .share-section {
+    margin-top: 16px;
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 14px;
+    font-family: monospace;
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: center;
+    color: var(--text);
+    animation: cardSlideUp 0.5s ease backwards 0.65s;
+  }
+
+  .results-buttons {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+  }
+  .btn-secondary {
+    flex: 1;
+    padding: 14px;
+    border: 2px solid var(--surface2);
+    border-radius: 14px;
+    background: transparent;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-primary {
+    flex: 1;
+    padding: 14px;
+    border: none;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--player), var(--player-bright));
+    color: white;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* ===== NAV BAR ===== */
+  .nav-bar {
+    display: flex;
+    justify-content: space-around;
+    padding: 10px 20px 30px;
+    background: var(--surface);
+    border-top: 1px solid rgba(255,255,255,0.04);
+  }
+  .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    opacity: 0.4;
+    transition: opacity 0.2s;
+  }
+  .nav-item.active { opacity: 1; }
+  .nav-icon { font-size: 20px; }
+  .nav-label { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; }
+
+  /* ===== SCREEN NAV ===== */
+  .screen-nav {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 20px;
+    z-index: 100;
+    background: rgba(20,20,30,0.9);
+    padding: 8px 20px;
+    border-radius: 30px;
+    backdrop-filter: blur(10px);
+  }
+  .screen-nav button {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 8px;
+    transition: all 0.2s;
+  }
+  .screen-nav button.active-nav {
+    color: var(--player-bright);
+    background: rgba(120,60,200,0.15);
+  }
+
+  /* ===== RIPPLE EFFECTS ===== */
+  .ripple {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: rippleAnim 0.6s ease-out forwards;
+  }
+  @keyframes rippleAnim {
+    0% { transform: scale(0); opacity: 0.6; }
+    100% { transform: scale(3); opacity: 0; }
+  }
+
+  /* ===== GHOST INDICATORS ===== */
+  .ghost-dot {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    opacity: 0.3;
+    pointer-events: none;
+  }
+
+  /* ===== BEAT VISUALIZER ===== */
+  .beat-lines {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  /* ===== LEADERBOARD SCREEN ===== */
+  .leaderboard-content {
+    flex: 1;
+    padding: 8px 24px;
+    overflow-y: auto;
+  }
+  .lb-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .lb-tab {
+    padding: 8px 16px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    background: var(--surface);
+    color: var(--text-dim);
+  }
+  .lb-tab.active-tab {
+    background: var(--player);
+    color: white;
+  }
+  .lb-entry {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .lb-rank {
+    width: 28px;
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--text-dim);
+    text-align: center;
+  }
+  .lb-rank.top3 { color: var(--player-bright); }
+  .lb-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .lb-info { flex: 1; }
+  .lb-name { font-size: 14px; font-weight: 600; }
+  .lb-detail { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+  .lb-score { font-size: 18px; font-weight: 800; }
+  .lb-you {
+    background: rgba(120,60,200,0.08);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin: -1px -14px;
+  }
+</style>
+</head>
+<body>
+
+<div class="phone-frame">
+  <!-- ===== HOME / MAP SCREEN ===== -->
+  <div class="screen active" id="homeScreen">
+    <div class="status-bar">
+      <span>9:41</span>
+      <span style="display:flex;gap:4px;align-items:center;">
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="white"><rect x="0" y="6" width="3" height="6" rx="1"/><rect x="4" y="4" width="3" height="8" rx="1"/><rect x="8" y="2" width="3" height="10" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+        <svg width="22" height="12" viewBox="0 0 22 12" fill="none" stroke="white" stroke-width="1.2"><rect x="0.5" y="0.5" width="19" height="11" rx="2.5"/><rect x="20.5" y="3.5" width="1.5" height="5" rx="0.75" fill="white"/><rect x="2" y="2" width="14" height="8" rx="1.5" fill="white"/></svg>
+      </span>
+    </div>
+
+    <div class="home-header">
+      <h1>RHYTHM TERRITORY</h1>
+      <div class="streak-badge">
+        <span class="fire">🔥</span>
+        <span>12</span>
+        <span class="streak-shield">🛡️</span>
+      </div>
+    </div>
+
+    <div class="season-bar">
+      <div>
+        <div class="label">Season 7</div>
+        <div class="value" style="margin-top:2px;">Day 9 of 14</div>
+      </div>
+      <div style="text-align:right">
+        <div class="label">Rank</div>
+        <div class="value" style="margin-top:2px;">#23</div>
+      </div>
+    </div>
+    <div style="padding:0 24px;margin-top:4px;">
+      <div class="season-progress"><div class="season-progress-fill"></div></div>
+    </div>
+
+    <div class="hex-map-container">
+      <canvas id="hexMap"></canvas>
+    </div>
+
+    <div class="map-stats">
+      <div class="map-stat">
+        <div class="num">14</div>
+        <div class="lbl">Hexes Owned</div>
+      </div>
+      <div class="map-stat">
+        <div class="num">89.2%</div>
+        <div class="lbl">Avg Accuracy</div>
+      </div>
+      <div class="map-stat">
+        <div class="num">+4</div>
+        <div class="lbl">Yesterday</div>
+      </div>
+    </div>
+
+    <button class="play-button" onclick="showScreen('gameplay')">
+      ▶ &nbsp;PLAY TODAY'S BEAT
+    </button>
+
+    <div class="next-beat-timer" id="nextBeatTimer">Next beat in: 14h 23m</div>
+
+    <div class="nav-bar">
+      <div class="nav-item active"><div class="nav-icon">⬡</div><div class="nav-label">Map</div></div>
+      <div class="nav-item" onclick="showScreen('leaderboard')"><div class="nav-icon">◆</div><div class="nav-label">Ranks</div></div>
+      <div class="nav-item"><div class="nav-icon">◉</div><div class="nav-label">Profile</div></div>
+    </div>
+  </div>
+
+  <!-- ===== GAMEPLAY SCREEN ===== -->
+  <div class="screen" id="gameplayScreen">
+    <div class="countdown-overlay" id="countdownOverlay">
+      <div class="countdown-text" id="countdownText">3</div>
+    </div>
+    <div class="gameplay-bg"></div>
+    <div class="status-bar"><span></span><span></span></div>
+
+    <div class="gameplay-top">
+      <div>
+        <div class="phase-indicator" id="phaseText">SLOW OPEN</div>
+        <div style="font-size:11px;color:var(--text-dim);margin-top:4px;" id="bpmText">92 BPM</div>
+      </div>
+      <div class="combo-display">
+        <div class="combo-num" id="comboNum">0</div>
+        <div class="combo-label">Combo</div>
+      </div>
+    </div>
+
+    <div class="gameplay-center">
+      <canvas id="gameplayCanvas"></canvas>
+      <div class="phase-flash" id="phaseFlash"></div>
+    </div>
+
+    <div class="score-hud" id="scoreHud">
+      <div class="accuracy-pct" id="accuracyPct">0%</div>
+      <div class="hit-counter" id="hitCounter">0/0</div>
+    </div>
+
+    <div class="accuracy-flash" id="accuracyFlash"></div>
+
+    <div class="progress-phases">
+      <span class="progress-phase active-phase" id="pp1">Slow Open</span>
+      <span class="progress-phase" id="pp2">Lock In</span>
+      <span class="progress-phase" id="pp3">Drop</span>
+      <span class="progress-phase" id="pp4">Hold</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-bar-fill" id="progressFill"></div>
+    </div>
+
+    <div class="tap-zone" id="tapZone">
+      <div class="tap-ring">
+        <div class="tap-ring-inner"></div>
+      </div>
+      <div class="tap-label">TAP</div>
+    </div>
+  </div>
+
+  <!-- ===== RESULTS SCREEN ===== -->
+  <div class="screen" id="resultsScreen">
+    <div class="status-bar"><span>9:42</span><span></span></div>
+    <div class="results-content">
+      <div class="results-header">
+        <div class="results-score" id="finalScore">0</div>
+        <div class="results-pct">accuracy</div>
+      </div>
+
+      <div class="results-grid" id="resultsGrid"></div>
+
+      <div class="results-stats">
+        <div class="result-stat-card">
+          <div class="val" style="color:var(--perfect);">32</div>
+          <div class="lbl">Perfect</div>
+        </div>
+        <div class="result-stat-card">
+          <div class="val" style="color:var(--great);">18</div>
+          <div class="lbl">Great</div>
+        </div>
+        <div class="result-stat-card">
+          <div class="val" style="color:var(--good);">8</div>
+          <div class="lbl">Good</div>
+        </div>
+        <div class="result-stat-card">
+          <div class="val" style="color:var(--miss);">2</div>
+          <div class="lbl">Miss</div>
+        </div>
+      </div>
+
+      <div class="ghost-comparison" id="ghostComparison">
+        <div class="ghost-comp-title">vs Ghost Rivals</div>
+        <div class="ghost-comp-bars">
+          <div class="ghost-comp-bar">
+            <div class="ghost-comp-value">89.2%</div>
+            <div class="ghost-comp-meter"><div class="ghost-comp-fill" style="width:89.2%"></div></div>
+            <div class="ghost-comp-name">You</div>
+          </div>
+          <div class="ghost-comp-bar">
+            <div class="ghost-comp-value">91.4%</div>
+            <div class="ghost-comp-meter"><div class="ghost-comp-fill" style="width:91.4%"></div></div>
+            <div class="ghost-comp-name">rhythmqueen</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="territory-change">
+        <div class="delta">+4 hexes</div>
+        <div class="desc">Territory expanded! You outplayed 3 ghost rivals.</div>
+      </div>
+
+      <div class="share-section">
+🟩🟩🟩🟩⬜<br>
+🟩🟩🟨🟩🟩<br>
+🟩🟨🟩🟩⬜<br>
+🟩🟩🟩🟨🟩<br>
+🎵 Day 9 | 89.2% | +4 territory
+      </div>
+
+      <div class="results-buttons">
+        <button class="btn-secondary" onclick="showScreen('home')">Map</button>
+        <button class="btn-primary" onclick="showScreen('home')">Share</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== LEADERBOARD SCREEN ===== -->
+  <div class="screen" id="leaderboardScreen">
+    <div class="status-bar"><span>9:41</span><span></span></div>
+    <div style="padding:8px 24px 0;">
+      <h2 style="font-size:20px;font-weight:800;">Season 7 Ranks</h2>
+    </div>
+    <div class="leaderboard-content">
+      <div class="lb-tabs">
+        <button class="lb-tab active-tab">Territory</button>
+        <button class="lb-tab">Accuracy</button>
+        <button class="lb-tab">Streak</button>
+      </div>
+      <div id="lbEntries"></div>
+    </div>
+    <div class="nav-bar">
+      <div class="nav-item" onclick="showScreen('home')"><div class="nav-icon">⬡</div><div class="nav-label">Map</div></div>
+      <div class="nav-item active"><div class="nav-icon">◆</div><div class="nav-label">Ranks</div></div>
+      <div class="nav-item"><div class="nav-icon">◉</div><div class="nav-label">Profile</div></div>
+    </div>
+  </div>
+
+  <!-- Screen nav (outside phone for demo) -->
+</div>
+
+<div class="screen-nav">
+  <button class="active-nav" onclick="showScreen('home')">Map</button>
+  <button onclick="showScreen('gameplay')">Play</button>
+  <button onclick="showScreen('results')">Results</button>
+  <button onclick="showScreen('leaderboard')">Ranks</button>
+  <button id="volumeToggle" style="font-size:16px;padding:2px 6px;">🔊</button>
+</div>
+
+<script src="beat-generator.js"></script>
+<script src="territory-engine.js"></script>
+<script>
+// ===== AUDIO ENGINE (Web Audio API) =====
+let audioCtx = null;
+let masterGain = null;
+let bgBeatLoop = null;
+let currentPhase = 0;
+
+function initAudio() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.5;
+
+  // Compressor to avoid clipping
+  const compressor = audioCtx.createDynamicsCompressor();
+  compressor.threshold.value = -12;
+  compressor.knee.value = 10;
+  compressor.ratio.value = 4;
+  masterGain.connect(compressor);
+  compressor.connect(audioCtx.destination);
+}
+
+// --- Sound Generators ---
+
+function playKick(time) {
+  if (!audioCtx) return;
+  const t = time || audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(150, t);
+  osc.frequency.exponentialRampToValueAtTime(30, t + 0.12);
+  gain.gain.setValueAtTime(0.8, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+  osc.connect(gain);
+  gain.connect(masterGain);
+  osc.start(t);
+  osc.stop(t + 0.3);
+}
+
+function playHiHat(time, open) {
+  if (!audioCtx) return;
+  const t = time || audioCtx.currentTime;
+  const bufSize = audioCtx.sampleRate * (open ? 0.15 : 0.05);
+  const buffer = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1);
+  const source = audioCtx.createBufferSource();
+  source.buffer = buffer;
+
+  // Bandpass for metallic sound
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.value = 8000;
+  filter.Q.value = 1.5;
+
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(open ? 0.15 : 0.10, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + (open ? 0.15 : 0.05));
+
+  source.connect(filter);
+  filter.connect(gain);
+  gain.connect(masterGain);
+  source.start(t);
+}
+
+function playSnare(time) {
+  if (!audioCtx) return;
+  const t = time || audioCtx.currentTime;
+
+  // Noise body
+  const bufSize = audioCtx.sampleRate * 0.12;
+  const buffer = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1);
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = buffer;
+  const noiseFilter = audioCtx.createBiquadFilter();
+  noiseFilter.type = 'highpass';
+  noiseFilter.frequency.value = 2000;
+  const noiseGain = audioCtx.createGain();
+  noiseGain.gain.setValueAtTime(0.3, t);
+  noiseGain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+  noise.connect(noiseFilter);
+  noiseFilter.connect(noiseGain);
+  noiseGain.connect(masterGain);
+  noise.start(t);
+
+  // Tonal body
+  const osc = audioCtx.createOscillator();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(200, t);
+  osc.frequency.exponentialRampToValueAtTime(80, t + 0.08);
+  const oscGain = audioCtx.createGain();
+  oscGain.gain.setValueAtTime(0.4, t);
+  oscGain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+  osc.connect(oscGain);
+  oscGain.connect(masterGain);
+  osc.start(t);
+  osc.stop(t + 0.1);
+}
+
+function playBass(time, note) {
+  if (!audioCtx) return;
+  const t = time || audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(note || 55, t);
+
+  // Low pass filter for warmth
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(400, t);
+  filter.Q.value = 2;
+
+  gain.gain.setValueAtTime(0.25, t);
+  gain.gain.setValueAtTime(0.25, t + 0.15);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+  osc.connect(filter);
+  filter.connect(gain);
+  gain.connect(masterGain);
+  osc.start(t);
+  osc.stop(t + 0.4);
+}
+
+function playSynth(time, freq, duration) {
+  if (!audioCtx) return;
+  const t = time || audioCtx.currentTime;
+  const dur = duration || 0.3;
+  const osc = audioCtx.createOscillator();
+  const osc2 = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'square';
+  osc.frequency.value = freq || 440;
+  osc2.type = 'sine';
+  osc2.frequency.value = (freq || 440) * 2.01; // slight detune for shimmer
+  gain.gain.setValueAtTime(0.08, t);
+  gain.gain.setValueAtTime(0.08, t + dur * 0.6);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(2000, t);
+  filter.frequency.exponentialRampToValueAtTime(500, t + dur);
+
+  osc.connect(filter);
+  osc2.connect(filter);
+  filter.connect(gain);
+  gain.connect(masterGain);
+  osc.start(t);
+  osc2.start(t);
+  osc.stop(t + dur);
+  osc2.stop(t + dur);
+}
+
+// --- Tap Feedback Sounds ---
+
+function playTapSound(tier) {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+
+  const freqMap = {
+    'PERFECT': [880, 1108, 1320],
+    'GREAT': [660, 880],
+    'GOOD': [440, 550],
+    'OK': [330],
+    'MISS': [150]
+  };
+  const freqs = freqMap[tier] || [440];
+  const durMap = { 'PERFECT': 0.25, 'GREAT': 0.2, 'GOOD': 0.15, 'OK': 0.1, 'MISS': 0.08 };
+  const volMap = { 'PERFECT': 0.3, 'GREAT': 0.25, 'GOOD': 0.18, 'OK': 0.12, 'MISS': 0.06 };
+
+  freqs.forEach((freq, i) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = tier === 'PERFECT' ? 'sine' : tier === 'MISS' ? 'sawtooth' : 'triangle';
+    osc.frequency.setValueAtTime(freq, t);
+    if (tier === 'MISS') {
+      osc.frequency.exponentialRampToValueAtTime(80, t + 0.1);
+    }
+    gain.gain.setValueAtTime(volMap[tier], t + i * 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + durMap[tier] + i * 0.03);
+    osc.connect(gain);
+    gain.connect(masterGain);
+    osc.start(t + i * 0.03);
+    osc.stop(t + durMap[tier] + i * 0.05);
+  });
+
+  // Shimmer for perfect
+  if (tier === 'PERFECT') {
+    const bufSize = audioCtx.sampleRate * 0.1;
+    const buffer = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1);
+    const src = audioCtx.createBufferSource();
+    src.buffer = buffer;
+    const bp = audioCtx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 12000;
+    bp.Q.value = 5;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.04, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(masterGain);
+    src.start(t);
+  }
+}
+
+// --- UI Sounds ---
+
+function playUIClick() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.value = 1200;
+  gain.gain.setValueAtTime(0.08, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+  osc.connect(gain);
+  gain.connect(masterGain);
+  osc.start(t);
+  osc.stop(t + 0.05);
+}
+
+function playTransition() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  [300, 450, 600].forEach((freq, i) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.06, t + i * 0.06);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15 + i * 0.06);
+    osc.connect(gain);
+    gain.connect(masterGain);
+    osc.start(t + i * 0.06);
+    osc.stop(t + 0.2 + i * 0.06);
+  });
+}
+
+function playResultsReveal() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  const notes = [261.6, 329.6, 392, 523.3]; // C major arpeggio
+  notes.forEach((freq, i) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.12, t + i * 0.12);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5 + i * 0.12);
+    osc.connect(gain);
+    gain.connect(masterGain);
+    osc.start(t + i * 0.12);
+    osc.stop(t + 0.6 + i * 0.12);
+  });
+}
+
+// --- Background Beat Loop (schedules ahead) ---
+
+const phaseConfigs = [
+  { bpm: 92,  name: 'Slow Open', bassNote: 55,  synthFreq: 220, pattern: 'minimal' },
+  { bpm: 108, name: 'Lock In',   bassNote: 65.4, synthFreq: 261.6, pattern: 'standard' },
+  { bpm: 132, name: 'Drop',      bassNote: 82.4, synthFreq: 329.6, pattern: 'intense' },
+  { bpm: 96,  name: 'Hold',      bassNote: 55,  synthFreq: 196, pattern: 'chill' },
+];
+
+let beatScheduler = null;
+let scheduledBeatTime = 0;
+let beatCount = 0;
+let bgRunning = false;
+
+function startBgBeat() {
+  if (!audioCtx) return;
+  bgRunning = true;
+  scheduledBeatTime = audioCtx.currentTime + 0.3;
+  beatCount = 0;
+  scheduleBgBeats();
+}
+
+function stopBgBeat() {
+  bgRunning = false;
+  if (beatScheduler) clearTimeout(beatScheduler);
+}
+
+function scheduleBgBeats() {
+  if (!bgRunning || !audioCtx) return;
+
+  const elapsed = gameRunning ? (Date.now() - gameStart) : 0;
+  const phase = elapsed < 15000 ? 0 : elapsed < 30000 ? 1 : elapsed < 45000 ? 2 : 3;
+
+  // Use generated beat BPM + instrument params if available, fall back to phaseConfigs
+  const bpmToUse = (currentBeat) ? currentBeat.bpm : phaseConfigs[phase].bpm;
+  const config = (currentBeat) ? {
+    bpm: bpmToUse,
+    bassNote: currentBeat.phases[phase].bassNote,
+    synthFreq: currentBeat.phases[phase].synthFreq,
+    pattern: ['minimal', 'standard', 'intense', 'chill'][phase],
+  } : phaseConfigs[phase];
+  const beatDur = 60 / config.bpm;
+
+  // Schedule beats ~200ms ahead
+  while (scheduledBeatTime < audioCtx.currentTime + 0.2) {
+    const t = scheduledBeatTime;
+    const step = beatCount % 8;
+
+    // Kick on 1, 5 (and 3 on intense)
+    if (step === 0 || step === 4 || (config.pattern === 'intense' && step === 2)) {
+      playKick(t);
+    }
+
+    // Snare on 2, 6
+    if (step === 2 || step === 6) {
+      playSnare(t);
+    }
+
+    // Hi-hat pattern varies by phase
+    if (config.pattern === 'minimal') {
+      if (step % 2 === 0) playHiHat(t, false);
+    } else if (config.pattern === 'standard') {
+      playHiHat(t, step === 3 || step === 7);
+    } else if (config.pattern === 'intense') {
+      playHiHat(t, false);
+      if (step % 2 === 1) playHiHat(t + beatDur * 0.5, false); // offbeat 16ths
+    } else { // chill
+      if (step % 2 === 0) playHiHat(t, step === 4);
+    }
+
+    // Bass on 1 and sometimes 5
+    if (step === 0) playBass(t, config.bassNote);
+    if (step === 4 && config.pattern !== 'minimal') playBass(t, config.bassNote * 1.5);
+
+    // Synth stabs on certain beats
+    if (config.pattern === 'intense' && (step === 0 || step === 3)) {
+      playSynth(t, config.synthFreq, beatDur * 0.8);
+    }
+    if (config.pattern === 'standard' && step === 0) {
+      playSynth(t, config.synthFreq, beatDur * 1.5);
+    }
+    if (config.pattern === 'chill' && step === 0) {
+      playSynth(t, config.synthFreq, beatDur * 3);
+    }
+
+    scheduledBeatTime += beatDur;
+    beatCount++;
+  }
+
+  beatScheduler = setTimeout(scheduleBgBeats, 50);
+}
+
+// --- Ambient pad for home screen ---
+let ambientOscillators = [];
+
+function startAmbientPad() {
+  if (!audioCtx) return;
+  stopAmbientPad();
+  const t = audioCtx.currentTime;
+  const freqs = [130.8, 164.8, 196, 261.6]; // C3 chord
+  freqs.forEach(freq => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    const lfo = audioCtx.createOscillator();
+    const lfoGain = audioCtx.createGain();
+    lfo.frequency.value = 0.3 + Math.random() * 0.2;
+    lfoGain.gain.value = 3;
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc.frequency);
+    lfo.start(t);
+
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(0.025, t + 2);
+    osc.connect(gain);
+    gain.connect(masterGain);
+    osc.start(t);
+    ambientOscillators.push({ osc, gain, lfo });
+  });
+}
+
+function stopAmbientPad() {
+  const t = audioCtx ? audioCtx.currentTime : 0;
+  ambientOscillators.forEach(({ osc, gain, lfo }) => {
+    try {
+      gain.gain.linearRampToValueAtTime(0, t + 0.5);
+      osc.stop(t + 0.6);
+      lfo.stop(t + 0.6);
+    } catch(e) {}
+  });
+  ambientOscillators = [];
+}
+
+// --- Audio init on first user interaction ---
+let audioInited = false;
+function ensureAudio() {
+  if (!audioInited) {
+    initAudio();
+    audioInited = true;
+    startAmbientPad();
+  }
+}
+document.addEventListener('pointerdown', ensureAudio, { once: false });
+document.addEventListener('click', ensureAudio, { once: false });
+
+// ===== COUNTDOWN OVERLAY =====
+function showCountdown() {
+  const overlay = document.getElementById('countdownOverlay');
+  const text = document.getElementById('countdownText');
+  overlay.classList.add('active');
+
+  const numbers = ['3', '2', '1'];
+  let index = 0;
+
+  function showNumber() {
+    if (index < numbers.length) {
+      text.textContent = numbers[index];
+      text.classList.remove('show');
+      void text.offsetWidth; // Trigger reflow
+      text.classList.add('show');
+      index++;
+      setTimeout(showNumber, 1000);
+    } else {
+      // Show GO
+      text.textContent = 'GO!';
+      text.classList.remove('show');
+      void text.offsetWidth;
+      text.classList.add('show');
+      setTimeout(() => {
+        overlay.classList.remove('active');
+        startBgBeat();
+      }, 600);
+    }
+  }
+
+  showNumber();
+}
+
+// ===== SCREEN MANAGEMENT =====
+function showScreen(name) {
+  ensureAudio();
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(name + 'Screen').classList.add('active');
+  document.querySelectorAll('.screen-nav button').forEach(b => b.classList.remove('active-nav'));
+  document.querySelectorAll('.screen-nav button').forEach(b => {
+    if (b.textContent.toLowerCase().includes(name.substring(0,3))) b.classList.add('active-nav');
+  });
+
+  // Audio transitions
+  playTransition();
+
+  if (name === 'gameplay') {
+    stopAmbientPad();
+    startGameplay();
+  } else if (name === 'results') {
+    stopBgBeat();
+    buildResultsGrid();
+    animateResultsScore();
+    setTimeout(playResultsReveal, 300);
+    setTimeout(startAmbientPad, 1500);
+  } else if (name === 'home' || name === 'leaderboard') {
+    stopBgBeat();
+    startAmbientPad();
+  }
+}
+
+// ===== HEX MAP (HOME) =====
+function drawHexMap() {
+  const canvas = document.getElementById('hexMap');
+  const container = canvas.parentElement;
+  canvas.width = container.clientWidth * 2;
+  canvas.height = container.clientHeight * 2;
+  canvas.style.width = container.clientWidth + 'px';
+  canvas.style.height = container.clientHeight + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(2, 2);
+
+  const w = container.clientWidth;
+  const h = container.clientHeight;
+  const hexSize = 26;
+  const hexH = hexSize * 2;
+  const hexW = Math.sqrt(3) * hexSize;
+  const cols = Math.ceil(w / hexW) + 1;
+  const rows = Math.ceil(h / (hexH * 0.75)) + 1;
+  const offsetX = (w - (cols * hexW)) / 2;
+  const offsetY = (h - (rows * hexH * 0.75)) / 2;
+
+  const playerHue = 280;
+  const owners = [
+    { hue: playerHue, s: 0.25, l: 0.55, label: 'player' },
+    { hue: 150, s: 0.22, l: 0.50, label: 'rival1' },
+    { hue: 30, s: 0.22, l: 0.50, label: 'rival2' },
+    { hue: 200, s: 0.20, l: 0.45, label: 'rival3' },
+    null // unowned
+  ];
+
+  // Seed-based assignment for consistent look
+  function seededRandom(x, y) {
+    let h = x * 374761393 + y * 668265263 + 1013904223;
+    h = (h ^ (h >> 13)) * 1274126177;
+    h = h ^ (h >> 16);
+    return (h & 0x7fffffff) / 0x7fffffff;
+  }
+
+  // Create cluster-based territory
+  const grid = [];
+  for (let row = 0; row < rows; row++) {
+    grid[row] = [];
+    for (let col = 0; col < cols; col++) {
+      const r = seededRandom(col, row);
+      const cx = w / 2, cy = h / 2;
+      const px = col * hexW + (row % 2 ? hexW / 2 : 0) + offsetX;
+      const py = row * hexH * 0.75 + offsetY;
+      const dist = Math.sqrt((px - cx) ** 2 + (py - cy) ** 2);
+      const angle = Math.atan2(py - cy, px - cx);
+
+      let owner;
+      if (dist < 80 && angle > -1 && angle < 1.5) owner = owners[0]; // player cluster
+      else if (dist < 90 && angle >= 1.5) owner = owners[1];
+      else if (dist < 85 && angle < -1 && angle > -2.5) owner = owners[2];
+      else if (dist < 70 && angle <= -2.5 || angle > 2.5) owner = owners[3];
+      else if (r > 0.65) owner = owners[Math.floor(r * 4)];
+      else owner = null;
+
+      grid[row][col] = owner;
+    }
+  }
+
+  const time = Date.now() / 1000;
+
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const x = col * hexW + (row % 2 ? hexW / 2 : 0) + offsetX;
+      const y = row * hexH * 0.75 + offsetY;
+      const owner = grid[row][col];
+
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const angle = Math.PI / 180 * (60 * i - 30);
+        const hx = x + (hexSize - 1.5) * Math.cos(angle);
+        const hy = y + (hexSize - 1.5) * Math.sin(angle);
+        if (i === 0) ctx.moveTo(hx, hy);
+        else ctx.lineTo(hx, hy);
+      }
+      ctx.closePath();
+
+      if (owner) {
+        const pulse = 0.05 * Math.sin(time * 2 + col * 0.5 + row * 0.3);
+        const lightness = owner.l + pulse;
+        ctx.fillStyle = `oklch(${lightness} ${owner.s} ${owner.hue})`;
+        ctx.fill();
+
+        // Defense brightness for player hexes
+        if (owner.label === 'player') {
+          ctx.strokeStyle = `oklch(${0.75 + pulse} 0.28 ${owner.hue})`;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+      } else {
+        ctx.fillStyle = '#16161f';
+        ctx.fill();
+        ctx.strokeStyle = '#1e1e2a';
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+      }
+    }
+  }
+}
+
+// Animate hex map pulse
+let hexAnimFrame;
+function animateHexMap() {
+  drawHexMap();
+  hexAnimFrame = requestAnimationFrame(animateHexMap);
+}
+animateHexMap();
+
+// ===== GAMEPLAY =====
+let gameInterval, gameStart, combo = 0, taps = [], totalTaps = 0, hitTaps = 0;
+// beatInterval is derived from currentBeat.bpm at runtime; kept for pulse animation fallback
+let nextBeatTime, beats = [], gameRunning = false, countdownDone = false;
+let lastPhaseFlash = -2000;
+let currentBeat = null; // populated by BeatGenerator.generateBeat()
+
+function startGameplay() {
+  combo = 0;
+  taps = [];
+  totalTaps = 0;
+  hitTaps = 0;
+  beats = [];
+  gameRunning = true;
+  countdownDone = false;
+  lastPhaseFlash = -2000;
+  gameStart = Date.now();
+  nextBeatTime = gameStart + 1000;
+  document.getElementById('comboNum').textContent = '0';
+
+  // --- Generate beat using BeatGenerator ---
+  const dailySeed = new URLSearchParams(location.search).get('seed') || new Date().toDateString();
+  currentBeat = BeatGenerator.generateBeat(dailySeed);
+  console.log('[Gameplay] Seed:', dailySeed, '| BPM:', currentBeat.bpm, '| Taps:', currentBeat.tapTargets.length);
+
+  // Convert tapTargets to the beats[] format the renderer expects
+  currentBeat.tapTargets.forEach(function (target) {
+    beats.push({ time: target.timeMs, hit: false, phase: target.phase || 0, instrument: target.instrument });
+  });
+
+  const canvas = document.getElementById('gameplayCanvas');
+  const container = canvas.parentElement;
+  canvas.width = container.clientWidth * 2;
+  canvas.height = container.clientHeight * 2;
+  canvas.style.width = container.clientWidth + 'px';
+  canvas.style.height = container.clientHeight + 'px';
+
+  // Show countdown first
+  showCountdown();
+
+  requestAnimationFrame(renderGameplay);
+}
+
+function renderGameplay() {
+  if (!gameRunning) return;
+  const canvas = document.getElementById('gameplayCanvas');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const elapsed = Date.now() - gameStart;
+  const progress = Math.min(elapsed / 60000, 1);
+
+  // Update progress bar
+  document.getElementById('progressFill').style.width = (progress * 100) + '%';
+
+  // Update phase — read from generated beat data
+  const phase = elapsed < 15000 ? 0 : elapsed < 30000 ? 1 : elapsed < 45000 ? 2 : 3;
+  const phaseNames = currentBeat
+    ? currentBeat.phases.map(function (p) { return p.name.toUpperCase(); })
+    : ['SLOW OPEN', 'LOCK IN', 'DROP', 'HOLD'];
+  const bpmDisplay = currentBeat ? currentBeat.bpm + ' BPM' : '--- BPM';
+  document.getElementById('phaseText').textContent = phaseNames[phase];
+  document.getElementById('bpmText').textContent = bpmDisplay;
+  ['pp1','pp2','pp3','pp4'].forEach((id, i) => {
+    document.getElementById(id).className = 'progress-phase' + (i === phase ? ' active-phase' : '');
+  });
+
+  // Phase transition flash
+  if (phase > 0 && elapsed - lastPhaseFlash > 15000) {
+    const phaseFlash = document.getElementById('phaseFlash');
+    phaseFlash.textContent = phaseNames[phase];
+    phaseFlash.style.opacity = '1';
+    phaseFlash.style.transform = 'translate(-50%, -50%) scale(0.5)';
+    setTimeout(() => {
+      phaseFlash.style.transition = 'all 1s ease-out';
+      phaseFlash.style.transform = 'translate(-50%, -50%) scale(1.5)';
+      phaseFlash.style.opacity = '0';
+    }, 50);
+    lastPhaseFlash = elapsed;
+    setTimeout(() => {
+      phaseFlash.style.transition = '';
+    }, 1050);
+  }
+
+  // Update score HUD
+  const accuracy = totalTaps > 0 ? Math.round((hitTaps / totalTaps) * 100) : 0;
+  document.getElementById('accuracyPct').textContent = accuracy + '%';
+  document.getElementById('hitCounter').textContent = hitTaps + '/' + totalTaps;
+
+  // Central pulsing circle
+  const cx = w / 2;
+  const cy = h / 2 - 40;
+  const _beatIntervalMs = currentBeat ? (60 / currentBeat.bpm) * 1000 : 650;
+  const beatPhase = (elapsed % _beatIntervalMs) / _beatIntervalMs;
+  const pulseScale = 1 + 0.15 * Math.sin(beatPhase * Math.PI * 2);
+  const baseRadius = 60 + (phase === 2 ? 20 : 0);
+
+  // Outer glow
+  const grad = ctx.createRadialGradient(cx, cy, baseRadius * pulseScale * 0.5, cx, cy, baseRadius * pulseScale * 3);
+  grad.addColorStop(0, `oklch(0.45 0.20 280 / 0.3)`);
+  grad.addColorStop(1, 'transparent');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(cx, cy, baseRadius * pulseScale * 3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Main ring
+  ctx.beginPath();
+  ctx.arc(cx, cy, baseRadius * pulseScale, 0, Math.PI * 2);
+  ctx.strokeStyle = `oklch(0.65 0.25 280 / ${0.4 + 0.3 * Math.sin(beatPhase * Math.PI * 2)})`;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // Inner dot
+  ctx.beginPath();
+  ctx.arc(cx, cy, 16 * pulseScale, 0, Math.PI * 2);
+  ctx.fillStyle = `oklch(0.70 0.28 280 / ${0.5 + 0.3 * Math.sin(beatPhase * Math.PI * 2)})`;
+  ctx.fill();
+
+  // Beat approach indicators (falling circles)
+  beats.forEach(beat => {
+    const dt = beat.time - elapsed;
+    if (dt > -200 && dt < 2000 && !beat.hit) {
+      const approachProgress = 1 - (dt / 2000);
+      const y = cy - 300 + approachProgress * 300;
+      const radius = 10 + approachProgress * 8;
+      const alpha = dt < 0 ? Math.max(0, 1 + dt / 200) : Math.min(1, approachProgress * 2);
+
+      ctx.beginPath();
+      ctx.arc(cx, y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = `oklch(0.70 0.25 280 / ${alpha * 0.7})`;
+      ctx.fill();
+
+      // Target ring when close
+      if (dt < 300 && dt > -100) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, baseRadius * 1.2, 0, Math.PI * 2);
+        ctx.strokeStyle = `oklch(0.80 0.28 280 / ${0.3 * (1 - Math.abs(dt) / 300)})`;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+  });
+
+  // Ghost indicators (subtle)
+  const ghostOffsets = [{ x: -80, hue: 150 }, { x: 80, hue: 30 }];
+  ghostOffsets.forEach(ghost => {
+    const ghostBeatPhase = ((elapsed + 100) % _beatIntervalMs) / _beatIntervalMs;
+    const gy = cy - 250 + ghostBeatPhase * 250;
+    ctx.beginPath();
+    ctx.arc(cx + ghost.x, gy, 6, 0, Math.PI * 2);
+    ctx.fillStyle = `oklch(0.50 0.15 ${ghost.hue} / 0.25)`;
+    ctx.fill();
+  });
+
+  // Combo glow when high
+  if (combo > 5) {
+    const comboGlow = ctx.createRadialGradient(cx, cy, 0, cx, cy, 200);
+    comboGlow.addColorStop(0, `oklch(0.60 0.25 280 / ${Math.min(0.15, combo * 0.01)})`);
+    comboGlow.addColorStop(1, 'transparent');
+    ctx.fillStyle = comboGlow;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  // Draw tap ripples
+  taps.forEach((tap, i) => {
+    const age = elapsed - tap.time;
+    if (age < 500) {
+      const scale = age / 500;
+      const alpha = 1 - scale;
+      ctx.beginPath();
+      ctx.arc(cx, cy, baseRadius * (1 + scale * 2), 0, Math.PI * 2);
+      ctx.strokeStyle = `${tap.color.replace(')', ` / ${alpha})`)}`;
+      ctx.lineWidth = 3 * alpha;
+      ctx.stroke();
+    }
+  });
+
+  // Draw particles
+  particles.forEach((p, i) => {
+    const age = elapsed - p.time;
+    if (age < p.lifetime) {
+      const progress = age / p.lifetime;
+      const x = p.x + p.vx * age;
+      const y = p.y + p.vy * age + (9.8 * age * age) / 2; // gravity
+      const alpha = 1 - progress;
+      const size = p.size * (1 - progress * 0.3);
+
+      ctx.fillStyle = p.color.replace(')', ` / ${alpha})`);
+      ctx.beginPath();
+      ctx.arc(x, y, size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+  particles = particles.filter(p => elapsed - p.time < p.lifetime);
+
+  if (elapsed < 60000) {
+    requestAnimationFrame(renderGameplay);
+  } else {
+    gameRunning = false;
+    stopBgBeat();
+    setTimeout(() => showScreen('results'), 500);
+  }
+}
+
+// Particles
+let particles = [];
+
+function emitParticles(cx, cy, color) {
+  const count = 8 + Math.floor(Math.random() * 5);
+  const elapsed = Date.now() - gameStart;
+
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+    const speed = 100 + Math.random() * 100;
+
+    particles.push({
+      x: cx,
+      y: cy,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      color: color,
+      size: 3 + Math.random() * 3,
+      time: elapsed,
+      lifetime: 600
+    });
+  }
+}
+
+// Tap handling
+document.getElementById('tapZone').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  if (!gameRunning) return;
+
+  const elapsed = Date.now() - gameStart;
+
+  // Find nearest beat
+  let nearestBeat = null;
+  let minDist = Infinity;
+  beats.forEach(beat => {
+    if (beat.hit) return;
+    const dist = Math.abs(elapsed - beat.time);
+    if (dist < minDist) { minDist = dist; nearestBeat = beat; }
+  });
+
+  let tier, color;
+  if (minDist <= 20) { tier = 'PERFECT'; color = 'oklch(0.75 0.22 145)'; combo++; hitTaps++; }
+  else if (minDist <= 50) { tier = 'GREAT'; color = 'oklch(0.70 0.20 200)'; combo++; hitTaps++; }
+  else if (minDist <= 100) { tier = 'GOOD'; color = 'oklch(0.70 0.18 80)'; hitTaps++; }
+  else if (minDist <= 150) { tier = 'OK'; color = 'oklch(0.65 0.15 60)'; combo = 0; }
+  else { tier = 'MISS'; color = 'oklch(0.50 0.15 15)'; combo = 0; }
+
+  totalTaps++;
+
+  if (nearestBeat && minDist <= 150) nearestBeat.hit = true;
+
+  // Play tap feedback sound
+  playTapSound(tier);
+
+  document.getElementById('comboNum').textContent = combo;
+  taps.push({ time: elapsed, tier, color });
+
+  // Emit particles
+  const canvas = document.getElementById('gameplayCanvas');
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+  emitParticles(cx, cy, color);
+
+  // Screen shake on miss
+  if (tier === 'MISS') {
+    const gameplayScreen = document.getElementById('gameplayScreen');
+    gameplayScreen.classList.add('shake');
+    setTimeout(() => gameplayScreen.classList.remove('shake'), 150);
+  }
+
+  // Flash accuracy
+  const flash = document.getElementById('accuracyFlash');
+  flash.textContent = tier;
+  flash.style.color = color;
+  flash.style.opacity = '1';
+  flash.style.transform = 'translate(-50%, -50%) scale(1.2)';
+  setTimeout(() => {
+    flash.style.opacity = '0';
+    flash.style.transform = 'translate(-50%, -50%) scale(0.8)';
+  }, 250);
+});
+
+// Also allow tapping on the canvas
+document.getElementById('gameplayCanvas').addEventListener('pointerdown', (e) => {
+  document.getElementById('tapZone').dispatchEvent(new PointerEvent('pointerdown'));
+});
+
+// ===== RESULTS GRID =====
+function buildResultsGrid() {
+  const grid = document.getElementById('resultsGrid');
+  grid.innerHTML = '';
+  const colors = ['var(--perfect)', 'var(--perfect)', 'var(--perfect)', 'var(--perfect)', 'transparent',
+                  'var(--perfect)', 'var(--perfect)', 'var(--good)', 'var(--perfect)', 'var(--perfect)',
+                  'var(--perfect)', 'var(--good)', 'var(--perfect)', 'var(--perfect)', 'transparent',
+                  'var(--perfect)', 'var(--perfect)', 'var(--perfect)', 'var(--good)', 'var(--perfect)'];
+  colors.forEach((c, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'results-cell';
+    if (c === 'transparent') {
+      cell.style.background = 'rgba(255,255,255,0.06)';
+    } else {
+      cell.style.background = c;
+      cell.classList.add('perfect');
+    }
+    cell.style.animationDelay = (i * 40) + 'ms';
+    grid.appendChild(cell);
+  });
+}
+
+function animateResultsScore() {
+  const finalScore = document.getElementById('finalScore');
+  const targetScore = 89.2;
+  const duration = 1500;
+  const startTime = Date.now();
+
+  function animate() {
+    const elapsed = Date.now() - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    const currentScore = targetScore * progress;
+    finalScore.textContent = currentScore.toFixed(1);
+
+    if (progress < 1) {
+      requestAnimationFrame(animate);
+    }
+  }
+
+  animate();
+}
+
+// ===== LEADERBOARD =====
+function buildLeaderboard() {
+  const container = document.getElementById('lbEntries');
+  const players = [
+    { name: 'rhythmqueen', hexes: 28, accuracy: '94.7%', streak: 34, hue: 340 },
+    { name: 'beatmaster_k', hexes: 25, accuracy: '93.1%', streak: 28, hue: 120 },
+    { name: 'dr.groove', hexes: 22, accuracy: '91.8%', streak: 21, hue: 45 },
+    { name: 'tapflow', hexes: 19, accuracy: '90.5%', streak: 19, hue: 190 },
+    { name: 'syncopated', hexes: 17, accuracy: '89.9%', streak: 16, hue: 260 },
+    { name: 'pankaj', hexes: 14, accuracy: '89.2%', streak: 12, hue: 280, isYou: true },
+    { name: 'offbeat_ox', hexes: 13, accuracy: '88.4%', streak: 11, hue: 90 },
+    { name: 'pulseraider', hexes: 11, accuracy: '87.1%', streak: 8, hue: 15 },
+  ];
+
+  container.innerHTML = players.map((p, i) => `
+    <div class="lb-entry ${p.isYou ? 'lb-you' : ''}">
+      <div class="lb-rank ${i < 3 ? 'top3' : ''}">${i + 1}</div>
+      <div class="lb-avatar" style="background:oklch(0.55 0.22 ${p.hue})"></div>
+      <div class="lb-info">
+        <div class="lb-name">${p.name}${p.isYou ? ' (you)' : ''}</div>
+        <div class="lb-detail">🔥 ${p.streak} day streak</div>
+      </div>
+      <div class="lb-score">${p.hexes}</div>
+    </div>
+  `).join('');
+}
+buildLeaderboard();
+
+// ===== UI CLICK SOUNDS ON NAV =====
+document.querySelectorAll('.nav-item, .lb-tab, .btn-secondary, .btn-primary, .screen-nav button').forEach(el => {
+  el.addEventListener('pointerdown', () => playUIClick());
+});
+
+// ===== VOLUME TOGGLE =====
+let muted = false;
+document.getElementById('volumeToggle').addEventListener('click', () => {
+  ensureAudio();
+  muted = !muted;
+  if (masterGain) masterGain.gain.value = muted ? 0 : 0.5;
+  document.getElementById('volumeToggle').textContent = muted ? '🔇' : '🔊';
+});
+
+// ===== RESIZE HANDLING =====
+window.addEventListener('resize', drawHexMap);
+</script>
+
+</body>
+</html>
