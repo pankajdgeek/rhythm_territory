@@ -1475,20 +1475,73 @@ function showScreen(name) {
   }
 }
 
-// ===== HEX MAP STATE =====
-// hexGrid is the canonical data model for territory. 7 rows x 5 cols.
-// Initialized from TerritoryEngine; updated after each gameplay session.
+// ===== PERSISTENCE =====
+const STATE_VERSION = 1;
 const HEX_MAP_ROWS = 7;
 const HEX_MAP_COLS = 5;
-let hexGrid = (window.TerritoryEngine
-  ? TerritoryEngine.initGrid(HEX_MAP_ROWS, HEX_MAP_COLS)
-  : null);
+
+function freshState() {
+  return {
+    version: STATE_VERSION,
+    hexGrid: window.TerritoryEngine ? TerritoryEngine.initGrid(HEX_MAP_ROWS, HEX_MAP_COLS) : null,
+    playHistory: [],
+    streakCount: 0,
+    lastPlayedDate: null,
+    calibrationOffsetMs: 0,
+    simulatedDailyStartDate: null,
+    playerHue: 280
+  };
+}
+
+function saveState(state) {
+  try {
+    const serializable = Object.assign({}, state, {
+      hexGrid: (window.TerritoryEngine && state.hexGrid)
+        ? TerritoryEngine.gridToSaved(state.hexGrid)
+        : null
+    });
+    localStorage.setItem('rt_state', JSON.stringify(serializable));
+  } catch (e) {
+    console.warn('[Persistence] saveState failed:', e);
+  }
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('rt_state');
+    if (!raw) return freshState();
+    const parsed = JSON.parse(raw);
+    if (!parsed || parsed.version !== STATE_VERSION) return freshState();
+    // Deserialize hexGrid
+    if (parsed.hexGrid && window.TerritoryEngine) {
+      parsed.hexGrid = TerritoryEngine.gridFromSaved(parsed.hexGrid);
+    } else {
+      parsed.hexGrid = window.TerritoryEngine ? TerritoryEngine.initGrid(HEX_MAP_ROWS, HEX_MAP_COLS) : null;
+    }
+    return parsed;
+  } catch (e) {
+    console.warn('[Persistence] loadState failed, starting fresh:', e);
+    return freshState();
+  }
+}
+
+// appState is the single source of truth; initialized from localStorage on DOMContentLoaded.
+let appState = freshState();
+
+// ===== HEX MAP STATE =====
+// hexGrid alias — always read/write through appState.hexGrid.
+// Kept as a local alias for backward compatibility with rendering and gameplay code.
+Object.defineProperty(window, 'hexGrid', {
+  get: function() { return appState.hexGrid; },
+  set: function(v) { appState.hexGrid = v; },
+  configurable: true
+});
 
 // Count player-owned hexes in the data model
 function countPlayerHexes() {
-  if (!hexGrid) return 0;
+  if (!appState.hexGrid) return 0;
   let count = 0;
-  hexGrid.forEach(row => row.forEach(cell => { if (cell.owner === 'player') count++; }));
+  appState.hexGrid.forEach(row => row.forEach(cell => { if (cell.owner === 'player') count++; }));
   return count;
 }
 
@@ -1906,11 +1959,22 @@ function applyAndShowResults() {
 
   // --- Apply territory delta ---
   let delta = 0;
-  if (window.TerritoryEngine && hexGrid) {
-    const result = TerritoryEngine.applySessionResult(hexGrid, accuracyPct, taps);
-    hexGrid = result.newGrid;
+  if (window.TerritoryEngine && appState.hexGrid) {
+    const result = TerritoryEngine.applySessionResult(appState.hexGrid, accuracyPct, taps);
+    appState.hexGrid = result.newGrid;
     delta   = result.delta;
   }
+
+  // --- Record session in play history & persist ---
+  appState.playHistory.push({
+    date: new Date().toISOString(),
+    accuracyPct: accuracyPct,
+    delta: delta,
+    tapCount: taps.length
+  });
+  // Keep history to last 30 sessions
+  if (appState.playHistory.length > 30) appState.playHistory = appState.playHistory.slice(-30);
+  saveState(appState);
 
   // --- Build results grid from real tap history ---
   const gridEl = document.getElementById('resultsGrid');
@@ -2040,6 +2104,17 @@ document.getElementById('volumeToggle').addEventListener('click', () => {
 
 // ===== RESIZE HANDLING =====
 window.addEventListener('resize', drawHexMap);
+
+// ===== BOOT: load persisted state =====
+document.addEventListener('DOMContentLoaded', function() {
+  appState = loadState();
+  console.log('[Persistence] State loaded. Hexes owned:', countPlayerHexes(),
+              '| Sessions played:', appState.playHistory.length,
+              '| Streak:', appState.streakCount);
+  // Sync hex count stat on home screen
+  const hexCountEl = document.querySelector('.map-stat .num');
+  if (hexCountEl) hexCountEl.textContent = countPlayerHexes();
+});
 </script>
 
 </body>
