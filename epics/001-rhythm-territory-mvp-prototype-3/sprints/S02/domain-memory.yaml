@@ -1,0 +1,108 @@
+# Domain Memory v1.0 — Sprint S02
+# Sprint: Ghosts + Juice + External Testing (Week 2, Days 6-10)
+version: "1.0"
+created: "2026-03-16T06:30:00Z"
+last_updated: "2026-03-16T21:30:00Z"
+
+goal:
+  sprint_id: "S02"
+  sprint_name: "Ghosts + Juice + External Testing (Week 2)"
+  description: >
+    Add ghost competition and make territory changes feel dramatic. Deploy to GitHub Pages.
+    Run external playtesting with 15-20 testers across 5 personas. Collect 5-signal validation data.
+  gate: "Do external playtesters show emotional engagement? Do they replay unprompted?"
+  depends_on: ["S01"]
+
+features:
+  - id: "S02-F001"
+    name: "Fake Ghost System + Territory Contestation"
+    status: "passing"
+    priority: 11
+    domain: "general"
+    effort_days: 2.0
+    description: "Synthetic ghosts at 3 tiers, territory contestation, shimmer animation. See epic domain-memory.yaml."
+    last_attempt:
+      timestamp: "2026-03-16T21:30:00Z"
+      agent: "worker"
+      result: "passing"
+      error: null
+    attempts:
+      - timestamp: "2026-03-16T21:30:00Z"
+        approach: "TDD vanilla JS — generateGhosts() with seededRNG, resolveContestation() hex-flip logic, real ghost tap indicators replacing hardcoded offsets"
+        result: "passing"
+
+  - id: "S02-F002"
+    name: "Visual Juice + Territory Animations"
+    status: "untested"
+    priority: 12
+    domain: "general"
+    effort_days: 1.5
+    description: "Color flood animation, territory loss fade, BPM screen pulse, combo escalation. See epic domain-memory.yaml."
+    last_attempt:
+      timestamp: null
+      agent: null
+      result: null
+      error: null
+    attempts: []
+
+  - id: "S02-F003"
+    name: "Audio Calibration + Quality of Life"
+    status: "untested"
+    priority: 13
+    domain: "general"
+    effort_days: 1.0
+    description: "Tap-along calibration screen, haptics, streak counter, emoji grid share. See epic domain-memory.yaml."
+    last_attempt:
+      timestamp: null
+      agent: null
+      result: null
+      error: null
+    attempts: []
+
+  - id: "S02-F004"
+    name: "GitHub Pages Deployment + External Playtesting"
+    status: "untested"
+    priority: 14
+    domain: "general"
+    effort_days: 1.5
+    description: "Deploy, compatibility test, 15-20 testers, 5-signal data collection, iterate. See epic domain-memory.yaml."
+    last_attempt:
+      timestamp: null
+      agent: null
+      result: null
+      error: null
+    attempts: []
+
+log:
+  - timestamp: "2026-03-16T06:30:00Z"
+    agent: "initializer"
+    action: "sprint_placeholder_created"
+    feature_id: null
+    result: "Sprint S02 placeholder domain memory created. Awaiting worker population."
+    duration_ms: 0
+  - timestamp: "2026-03-16T21:30:00Z"
+    agent: "worker"
+    action: "completed_feature"
+    feature_id: "S02-F001"
+    result: "Implemented generateGhosts() in territory-engine.js (seededRNG-based, 3 tiers, hexIndices by zone, tapOffsets by accuracy). Implemented resolveContestation() (hex flipping, contested flag within 15% accuracy margin). Wired both into prototype.html: ghosts generated at startGameplay(), contestation resolved at session end, ghost comparison bar shows real accuracy values, ghost tap approach indicators replace hardcoded offsets."
+    duration_ms: 0
+
+current:
+  feature_id: null
+  started_at: null
+  status: "idle"
+
+tests:
+  total: 0
+  passing: 0
+  failing: 0
+  skipped: 0
+  last_run: null
+  command: ""
+  coverage: null
+
+metadata:
+  workflow_type: "epic"
+  parent_epic: "001-rhythm-territory-mvp-prototype-3"
+  sprint_id: "S02"
+  source: "initializer"

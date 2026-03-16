@@ -328,6 +328,199 @@
     return { newGrid: newGrid, delta: delta, gainedHexes: gainedHexes, lostHexes: lostHexes };
   }
 
+  // ===== GHOST SYSTEM =====
+
+  /**
+   * generateGhosts(beatSeed)
+   * Deterministically generates 3 ghost competitors for a given beat seed.
+   * Returns an array of 3 Ghost objects:
+   *   { id, hue, accuracy, tapOffsets, hexIndices }
+   *
+   * Ghost tiers:
+   *   easy  — id='ghost_easy', hue=150, accuracy 0.55-0.65
+   *   med   — id='ghost_med',  hue=30,  accuracy 0.75-0.85
+   *   hard  — id='ghost_hard', hue=200, accuracy 0.88-0.95
+   *
+   * hexIndices are seeded flat indices into the grid rows*cols space:
+   *   easy  → bottom quadrant (rows 5-6 of 7-row grid)
+   *   med   → right quadrant  (cols 3-4 of 5-col grid)
+   *   hard  → border region   (edges near player center)
+   *
+   * tapOffsets: array of per-tap timing offsets (ms) consistent with accuracy tier.
+   *   Higher accuracy → tighter offsets (closer to 0ms).
+   *   Uses the seeded RNG so same seed → same ghost behaviour every run.
+   *
+   * @param {string} beatSeed — same seed used by BeatGenerator.generateBeat()
+   * @param {number} tapCount — number of tap targets in the beat (default 60)
+   * @returns {Array<{id: string, hue: number, accuracy: number, tapOffsets: number[], hexIndices: number[]}>}
+   */
+  function generateGhosts(beatSeed, tapCount) {
+    var rng = (window.BeatGenerator && BeatGenerator.seededRNG)
+      ? BeatGenerator.seededRNG(beatSeed + '_ghosts')
+      : (function () {
+          // Minimal fallback PRNG if BeatGenerator is not loaded yet
+          var seed = 0;
+          for (var i = 0; i < (beatSeed + '_ghosts').length; i++) {
+            seed = ((seed << 5) - seed + (beatSeed + '_ghosts').charCodeAt(i)) | 0;
+          }
+          seed = (seed >>> 0) ^ 0xdeadbeef;
+          return function () {
+            seed += 0x6d2b79f5;
+            var t = seed;
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          };
+        }());
+
+    var nTaps = tapCount || 60;
+
+    // Grid dimensions (match HEX_MAP_ROWS/COLS from prototype)
+    var ROWS = 7, COLS = 5;
+    var totalCells = ROWS * COLS;
+
+    // Helper: pick N unique flat indices from a candidate list, seeded
+    function pickIndices(candidates, count) {
+      var pool = candidates.slice();
+      var picked = [];
+      var n = Math.min(count, pool.length);
+      for (var i = 0; i < n; i++) {
+        var idx = Math.floor(rng() * pool.length);
+        picked.push(pool[idx]);
+        pool.splice(idx, 1);
+      }
+      return picked;
+    }
+
+    // Build candidate flat-index pools by zone
+    var bottomIndices = [];   // rows 5-6 (easy territory)
+    var rightIndices  = [];   // cols 3-4 (med territory)
+    var borderIndices = [];   // row 0, row ROWS-1, col 0, col COLS-1 (hard territory)
+
+    for (var r = 0; r < ROWS; r++) {
+      for (var c = 0; c < COLS; c++) {
+        var flatIdx = r * COLS + c;
+        if (r >= 5) bottomIndices.push(flatIdx);
+        if (c >= 3) rightIndices.push(flatIdx);
+        if (r === 0 || r === ROWS - 1 || c === 0 || c === COLS - 1) borderIndices.push(flatIdx);
+      }
+    }
+
+    // Remove overlaps: easy first, then med avoids easy, hard avoids both
+    var easyPicked = pickIndices(bottomIndices, 3);
+    var easySet    = {};
+    easyPicked.forEach(function (i) { easySet[i] = true; });
+
+    var medCandidates = rightIndices.filter(function (i) { return !easySet[i]; });
+    var medPicked = pickIndices(medCandidates, 3);
+    var medSet = {};
+    medPicked.forEach(function (i) { medSet[i] = true; });
+
+    var hardCandidates = borderIndices.filter(function (i) { return !easySet[i] && !medSet[i]; });
+    var hardPicked = pickIndices(hardCandidates, 3);
+
+    // Accuracy values — seeded within tier ranges
+    var easyAcc  = 0.55 + rng() * 0.10;  // 0.55–0.65
+    var medAcc   = 0.75 + rng() * 0.10;  // 0.75–0.85
+    var hardAcc  = 0.88 + rng() * 0.07;  // 0.88–0.95
+
+    // tapOffsets: deviation window inversely proportional to accuracy
+    // Perfect window = 20ms, so max offset ≈ 150 * (1 - accuracy)
+    function generateOffsets(accuracy) {
+      var maxOffset = Math.round(150 * (1 - accuracy)); // e.g. 0.60 → ±60ms, 0.90 → ±15ms
+      var offsets = [];
+      for (var i = 0; i < nTaps; i++) {
+        // Normal-ish distribution: average of two uniform values
+        var raw = ((rng() + rng()) / 2 - 0.5) * 2 * maxOffset;
+        offsets.push(Math.round(raw));
+      }
+      return offsets;
+    }
+
+    return [
+      {
+        id:         'ghost_easy',
+        hue:        150,
+        accuracy:   Math.round(easyAcc * 1000) / 1000,
+        tapOffsets: generateOffsets(easyAcc),
+        hexIndices: easyPicked
+      },
+      {
+        id:         'ghost_med',
+        hue:        30,
+        accuracy:   Math.round(medAcc * 1000) / 1000,
+        tapOffsets: generateOffsets(medAcc),
+        hexIndices: medPicked
+      },
+      {
+        id:         'ghost_hard',
+        hue:        200,
+        accuracy:   Math.round(hardAcc * 1000) / 1000,
+        tapOffsets: generateOffsets(hardAcc),
+        hexIndices: hardPicked
+      }
+    ];
+  }
+
+  // ===== CONTESTATION =====
+
+  /**
+   * resolveContestation(hexGrid, playerAccuracy, ghosts)
+   *
+   * After a session, compares the player's accuracy against each ghost's accuracy
+   * and flips their claimed hexes accordingly.
+   *
+   * Rules:
+   *   - playerAccuracy is a fraction (0.0–1.0).
+   *   - Per ghost: if playerAccuracy > ghost.accuracy → all ghost.hexIndices flip to 'player'.
+   *   - Per ghost: if playerAccuracy <= ghost.accuracy → those hexes stay/move to that ghost.
+   *   - contested = true when |playerAccuracy - ghost.accuracy| <= 0.15 (within 15%).
+   *   - Hexes are identified by flat index (row * COLS + col) and mapped back to [row][col].
+   *
+   * @param {Array<Array<{owner,defense,contested}>>} hexGrid
+   * @param {number} playerAccuracy — 0.0–1.0
+   * @param {Array<{id,hue,accuracy,hexIndices}>} ghosts
+   * @returns {Array<Array<{owner,defense,contested}>>} newGrid (deep copy, original not mutated)
+   */
+  function resolveContestation(hexGrid, playerAccuracy, ghosts) {
+    if (!hexGrid || !ghosts || !ghosts.length) return hexGrid;
+
+    var rows = hexGrid.length;
+    var cols = hexGrid[0] ? hexGrid[0].length : 0;
+
+    // Deep copy
+    var newGrid = hexGrid.map(function (row) {
+      return row.map(function (cell) {
+        return { owner: cell.owner, defense: cell.defense, contested: cell.contested };
+      });
+    });
+
+    ghosts.forEach(function (ghost) {
+      var diff = playerAccuracy - ghost.accuracy;
+      var isContested = Math.abs(diff) <= 0.15;
+      var playerWins  = diff > 0;
+
+      (ghost.hexIndices || []).forEach(function (flatIdx) {
+        var r = Math.floor(flatIdx / cols);
+        var c = flatIdx % cols;
+        if (r < 0 || r >= rows || c < 0 || c >= cols) return;
+
+        if (playerWins) {
+          newGrid[r][c].owner     = 'player';
+          newGrid[r][c].contested = isContested;
+        } else {
+          // Ghost keeps / reclaims the hex
+          if (newGrid[r][c].owner !== 'player') {
+            newGrid[r][c].owner = ghost.id;
+          }
+          newGrid[r][c].contested = isContested;
+        }
+      });
+    });
+
+    return newGrid;
+  }
+
   // ===== RENDER HELPER =====
 
   /**
@@ -378,6 +571,9 @@
 
     calculateTerritoryDelta: calculateTerritoryDelta,
     applySessionResult:      applySessionResult,
+
+    generateGhosts:         generateGhosts,
+    resolveContestation:    resolveContestation,
 
     getNeighbors:           getNeighbors,
     ownerToStyle:           ownerToStyle
