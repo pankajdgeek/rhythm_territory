@@ -2,7 +2,7 @@
 # Sprint: Ghosts + Juice + External Testing (Week 2, Days 6-10)
 version: "1.0"
 created: "2026-03-16T06:30:00Z"
-last_updated: "2026-03-16T22:00:00Z"
+last_updated: "2026-03-16T22:30:00Z"
 
 goal:
   sprint_id: "S02"
@@ -33,17 +33,20 @@ features:
 
   - id: "S02-F002"
     name: "Visual Juice + Territory Animations"
-    status: "untested"
+    status: "passing"
     priority: 12
     domain: "general"
     effort_days: 1.5
     description: "Color flood animation, territory loss fade, BPM screen pulse, combo escalation. See epic domain-memory.yaml."
     last_attempt:
-      timestamp: null
-      agent: null
-      result: null
+      timestamp: "2026-03-16T22:30:00Z"
+      agent: "worker"
+      result: "passing"
       error: null
-    attempts: []
+    attempts:
+      - timestamp: "2026-03-16T22:30:00Z"
+        approach: "S02-T04: animState[row][col] grid tracks gainProgress/lossProgress. triggerTerritoryAnimations() staggers gain 50ms per ring from cluster center (300ms per hex), loss starts all at once ease-in t^2 over 400ms. drawHexMap reads anim state to set fillStyle alpha. S02-T05: beatPhase=(elapsed%beatMs)/beatMs drives bgBrightness oscillation on .gameplay-bg filter. Combo escalation CSS classes (combo-scale-lg at 5+, combo-glow at 10+, combo-bpm-pulse at 20+ with --beat-duration custom property). comboPulseAmp +50% at combo 10+. Combo break flashes gray via combo-break-flash keyframe. S02-T06: navigator.vibrate() with feature detection — Perfect=30ms, Great=15ms, Good/OK/Miss=none. Visual ring tuning: Perfect=bright crisp double-ring 3x radius 600ms, Miss=dim 0.4 alpha quadratic fade 200ms."
+        result: "passing"
 
   - id: "S02-F003"
     name: "Audio Calibration + Quality of Life"
@@ -89,11 +92,11 @@ log:
     feature_id: "S02-F001"
     result: "Implemented generateGhosts() in territory-engine.js (seededRNG-based, 3 tiers, hexIndices by zone, tapOffsets by accuracy). Implemented resolveContestation() (hex flipping, contested flag within 15% accuracy margin). Wired both into prototype.html: ghosts generated at startGameplay(), contestation resolved at session end, ghost comparison bar shows real accuracy values, ghost tap approach indicators replace hardcoded offsets."
     duration_ms: 0
-  - timestamp: "2026-03-16T22:00:00Z"
+  - timestamp: "2026-03-16T22:30:00Z"
     agent: "worker"
     action: "completed_feature"
-    feature_id: "S02-F003"
-    result: "Implemented S02-T07 (audio calibration screen: 8 kicks at 80 BPM, tap collection, offset averaging with first+outlier discard, audioCtx.outputLatency compensation, appState.calibrationOffsetMs stored, applied in gameplay tap detection) and S02-T08 (generateEmojiShare with Perfect/Great=green, Good/OK=yellow, Miss=white, copyShareText with clipboard API + execCommand fallback, Share button wired, results screen emoji updated dynamically)."
+    feature_id: "S02-F002"
+    result: "Implemented territory gain/loss animations (animState grid, staggered ripple outward 50ms/ring, ease-in drain), BPM-synced background brightness pulse, combo escalation (font size, glow, BPM pulse at 20+, break flash), per-tap haptics (vibrate 30/15ms for Perfect/Great), and visual ring tuning (Perfect=crisp double-ring, Miss=dim brief)."
     duration_ms: 0
 
 current:
