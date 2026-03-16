@@ -2429,7 +2429,9 @@ document.getElementById('tapZone').addEventListener('pointerdown', (e) => {
 });
 
 // Also allow tapping on the canvas
+// e.preventDefault() is called here to prevent iOS Safari scroll jank on canvas tap
 document.getElementById('gameplayCanvas').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
   document.getElementById('tapZone').dispatchEvent(new PointerEvent('pointerdown'));
 });
 
