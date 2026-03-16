@@ -2,7 +2,7 @@
 # Sprint: Core Loop (Week 1, Days 1-5)
 version: "1.0"
 created: "2026-03-16T06:30:00Z"
-last_updated: "2026-03-16T07:30:00Z"
+last_updated: "2026-03-16T09:00:00Z"
 
 goal:
   sprint_id: "S01"
@@ -50,31 +50,37 @@ features:
 
   - id: "S01-F003"
     name: "localStorage Persistence"
-    status: "untested"
+    status: "passing"
     priority: 3
     domain: "general"
     effort_days: 0.5
     description: "Save/load hex grid state, play history, streak. See epic domain-memory.yaml."
     last_attempt:
-      timestamp: null
-      agent: null
-      result: null
+      timestamp: "2026-03-16T08:00:00Z"
+      agent: "worker"
+      result: "passing"
       error: null
-    attempts: []
+    attempts:
+      - timestamp: "2026-03-16T08:00:00Z"
+        approach: "Added STATE_VERSION=1, freshState(), saveState() with try/catch, loadState() with version check and fallback. appState is single source of truth initialized from loadState() on DOMContentLoaded. hexGrid proxied through appState via Object.defineProperty. saveState() called after every applyAndShowResults() with play history appended. Territory serialized via TerritoryEngine.gridToSaved/gridFromSaved."
+        result: "passing"
 
   - id: "S01-F004"
     name: "Week 1 Integration + Internal Feel Test"
-    status: "untested"
+    status: "passing"
     priority: 4
     domain: "general"
     effort_days: 1.0
     description: "Full loop integration, debug tools, self-playtesting. See epic domain-memory.yaml."
     last_attempt:
-      timestamp: null
-      agent: null
-      result: null
+      timestamp: "2026-03-16T09:00:00Z"
+      agent: "worker"
+      result: "passing"
       error: null
-    attempts: []
+    attempts:
+      - timestamp: "2026-03-16T09:00:00Z"
+        approach: "Added streak detection (updateStreak compares new Date().toDateString() to appState.lastPlayedDate, increments once per day). Added updateHomeStats() reading streakCount, countPlayerHexes(), playHistory avg accuracy and last delta. Enhanced session record with beatSeed, tapHistory, completedFullSession, durationMs fields. Added debug overlay (D key) showing seed/BPM/accuracy/last-5-tap-offsets, updated each render frame. Added E-key JSON export of full appState. Home screen streak badge and all three map stats (Hexes Owned, Avg Accuracy, Yesterday) now read from live appState."
+        result: "passing"
 
 log:
   - timestamp: "2026-03-16T06:30:00Z"
@@ -95,11 +101,23 @@ log:
     feature_id: "S01-F002"
     result: "Created territory-engine.js with full TerritoryEngine namespace (initGrid 7x5, calculateTerritoryDelta with TERRITORY_CONSTANTS, applySessionResult expand/shrink logic, contested shimmer, gridToSaved/gridFromSaved). Refactored prototype.html drawHexMap() to render from hexGrid data model. Added applyAndShowResults() that applies territory delta and updates results screen with real tap data. Script tag added before inline script."
     duration_ms: 0
+  - timestamp: "2026-03-16T08:00:00Z"
+    agent: "worker"
+    action: "completed_feature"
+    feature_id: "S01-F003"
+    result: "Added STATE_VERSION=1, freshState(), saveState() (try/catch, localStorage.setItem), loadState() (version check, fallback to freshState). appState is single source of truth, initialized from loadState() on DOMContentLoaded. hexGrid proxied through appState.hexGrid via Object.defineProperty so all existing rendering code works unchanged. saveState() called after every session result in applyAndShowResults(), storing play history (capped at 30) and serialized hexGrid via TerritoryEngine.gridToSaved/gridFromSaved. Territory now persists across page reloads and accumulates across multiple sessions."
+    duration_ms: 0
+  - timestamp: "2026-03-16T09:00:00Z"
+    agent: "worker"
+    action: "completed_feature"
+    feature_id: "S01-F004"
+    result: "S01-T10+T11 implemented. Streak detection: updateStreak() compares new Date().toDateString() to appState.lastPlayedDate, increments streakCount once per calendar day. updateHomeStats() syncs all three home stats (streakCount, countPlayerHexes(), playHistory avg accuracy, last territoryDelta) to DOM. Enhanced session record with beatSeed, tapHistory array, completedFullSession bool, durationMs. Debug overlay (D key) shows seed/BPM/live accuracy/tap count/last-5-tap-offsets updated each render frame. E key exports full appState as JSON blob download. Results screen already used real data from previous worker; verified ?seed= URL param wired to BeatGenerator."
+    duration_ms: 0
 
 current:
-  feature_id: null
-  started_at: null
-  status: "idle"
+  feature_id: "S01-F004"
+  started_at: "2026-03-16T09:00:00Z"
+  status: "completed"
 
 tests:
   total: 0

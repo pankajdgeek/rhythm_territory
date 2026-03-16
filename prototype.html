@@ -731,6 +731,27 @@
     z-index: 2;
   }
 
+  /* ===== DEBUG OVERLAY ===== */
+  #debugOverlay {
+    position: absolute;
+    top: 60px;
+    right: 10px;
+    background: rgba(10, 10, 20, 0.92);
+    border: 1px solid rgba(120, 60, 200, 0.4);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-family: monospace;
+    font-size: 11px;
+    line-height: 1.7;
+    color: var(--player-bright);
+    z-index: 50;
+    pointer-events: none;
+    display: none;
+    max-width: 220px;
+  }
+  #debugOverlay.visible { display: block; }
+  #debugOverlay .dbg-label { color: var(--text-dim); }
+
   /* ===== LEADERBOARD SCREEN ===== */
   .leaderboard-content {
     flex: 1;
@@ -806,7 +827,7 @@
       <h1>RHYTHM TERRITORY</h1>
       <div class="streak-badge">
         <span class="fire">🔥</span>
-        <span>12</span>
+        <span id="streakCount">0</span>
         <span class="streak-shield">🛡️</span>
       </div>
     </div>
@@ -831,15 +852,15 @@
 
     <div class="map-stats">
       <div class="map-stat">
-        <div class="num">14</div>
+        <div class="num" id="statHexesOwned">0</div>
         <div class="lbl">Hexes Owned</div>
       </div>
       <div class="map-stat">
-        <div class="num">89.2%</div>
+        <div class="num" id="statAvgAccuracy">—</div>
         <div class="lbl">Avg Accuracy</div>
       </div>
       <div class="map-stat">
-        <div class="num">+4</div>
+        <div class="num" id="statYesterday">—</div>
         <div class="lbl">Yesterday</div>
       </div>
     </div>
@@ -903,6 +924,16 @@
         <div class="tap-ring-inner"></div>
       </div>
       <div class="tap-label">TAP</div>
+    </div>
+
+    <!-- Debug overlay: toggle with D key -->
+    <div id="debugOverlay">
+      <div><span class="dbg-label">SEED: </span><span id="dbgSeed">—</span></div>
+      <div><span class="dbg-label">BPM: </span><span id="dbgBpm">—</span></div>
+      <div><span class="dbg-label">ACC: </span><span id="dbgAcc">—</span></div>
+      <div><span class="dbg-label">TAPS: </span><span id="dbgTapCount">—</span></div>
+      <div style="margin-top:4px;color:var(--text-dim);font-size:10px;">Last 5 offsets (ms):</div>
+      <div id="dbgOffsets" style="color:var(--text);"></div>
     </div>
   </div>
 
@@ -1545,6 +1576,50 @@ function countPlayerHexes() {
   return count;
 }
 
+// Update all home screen stats from appState
+function updateHomeStats() {
+  // Streak badge
+  const streakEl = document.getElementById('streakCount');
+  if (streakEl) streakEl.textContent = appState.streakCount || 0;
+
+  // Hexes owned
+  const hexesEl = document.getElementById('statHexesOwned');
+  if (hexesEl) hexesEl.textContent = countPlayerHexes();
+
+  // Avg accuracy: average of all play history entries
+  const accEl = document.getElementById('statAvgAccuracy');
+  if (accEl) {
+    if (appState.playHistory && appState.playHistory.length > 0) {
+      const sum = appState.playHistory.reduce((acc, s) => acc + (s.accuracyPct || 0), 0);
+      accEl.textContent = (sum / appState.playHistory.length).toFixed(1) + '%';
+    } else {
+      accEl.textContent = '—';
+    }
+  }
+
+  // Yesterday: territory delta from the most recent session
+  const yestEl = document.getElementById('statYesterday');
+  if (yestEl) {
+    if (appState.playHistory && appState.playHistory.length > 0) {
+      const last = appState.playHistory[appState.playHistory.length - 1];
+      const d = last.delta || last.territoryDelta || 0;
+      yestEl.textContent = (d >= 0 ? '+' : '') + d;
+    } else {
+      yestEl.textContent = '—';
+    }
+  }
+}
+
+// Streak detection: call after a session is recorded
+function updateStreak() {
+  const today = new Date().toDateString();
+  if (appState.lastPlayedDate !== today) {
+    appState.streakCount = (appState.streakCount || 0) + 1;
+    appState.lastPlayedDate = today;
+  }
+  // If same day: no streak change (multiple sessions per day allowed, streak counts once per day)
+}
+
 // ===== HEX MAP (HOME) =====
 // Renders hexGrid data model onto the canvas.
 // Visual design (hex shapes, OKLCH colors, pulse animation) is preserved from the original.
@@ -1839,6 +1914,9 @@ function renderGameplay() {
   });
   particles = particles.filter(p => elapsed - p.time < p.lifetime);
 
+  // Update debug overlay each frame when visible
+  if (debugVisible) updateDebugOverlay();
+
   if (elapsed < 60000) {
     requestAnimationFrame(renderGameplay);
   } else {
@@ -1965,16 +2043,27 @@ function applyAndShowResults() {
     delta   = result.delta;
   }
 
-  // --- Record session in play history & persist ---
+  // --- Streak detection: increment once per calendar day ---
+  updateStreak();
+
+  // --- Record full session in play history & persist ---
+  const sessionDurationMs = gameStart ? (Date.now() - gameStart) : 0;
+  const sessionSeed = currentBeat ? currentBeat.seed : null;
   appState.playHistory.push({
     date: new Date().toISOString(),
-    accuracyPct: accuracyPct,
-    delta: delta,
-    tapCount: taps.length
+    beatSeed: sessionSeed,
+    accuracyPct: Math.round(accuracyPct * 10) / 10,
+    territoryDelta: delta,
+    tapHistory: taps.map(t => ({ tier: t.tier, time: t.time })),
+    completedFullSession: sessionDurationMs >= 55000, // ~60s with tolerance
+    durationMs: sessionDurationMs
   });
   // Keep history to last 30 sessions
   if (appState.playHistory.length > 30) appState.playHistory = appState.playHistory.slice(-30);
   saveState(appState);
+
+  // --- Refresh home screen stats ---
+  updateHomeStats();
 
   // --- Build results grid from real tap history ---
   const gridEl = document.getElementById('resultsGrid');
@@ -2055,9 +2144,6 @@ function applyAndShowResults() {
     }
   }
 
-  // --- Update home screen hex count stat ---
-  const hexCountEl = document.querySelector('.map-stat .num');
-  if (hexCountEl) hexCountEl.textContent = countPlayerHexes();
 }
 
 // ===== LEADERBOARD =====
@@ -2102,6 +2188,72 @@ document.getElementById('volumeToggle').addEventListener('click', () => {
   document.getElementById('volumeToggle').textContent = muted ? '🔇' : '🔊';
 });
 
+// ===== DEBUG OVERLAY (D key) =====
+let debugVisible = false;
+
+function updateDebugOverlay() {
+  const overlay = document.getElementById('debugOverlay');
+  if (!overlay || !debugVisible) return;
+
+  const seed = currentBeat ? currentBeat.seed : '—';
+  const bpm  = currentBeat ? currentBeat.bpm  : '—';
+  const acc  = totalTaps > 0 ? ((hitTaps / totalTaps) * 100).toFixed(1) + '%' : '0%';
+
+  document.getElementById('dbgSeed').textContent = seed;
+  document.getElementById('dbgBpm').textContent  = bpm;
+  document.getElementById('dbgAcc').textContent  = acc;
+  document.getElementById('dbgTapCount').textContent = totalTaps;
+
+  // Last 5 tap offsets: time relative to nearest beat target
+  const last5 = taps.slice(-5);
+  const offsets = last5.map(tap => {
+    // Find nearest beat target for this tap
+    let nearest = null;
+    let minDist = Infinity;
+    beats.forEach(beat => {
+      const d = Math.abs(tap.time - beat.time);
+      if (d < minDist) { minDist = d; nearest = beat; }
+    });
+    const offset = nearest ? (tap.time - nearest.time) : 0;
+    return (offset >= 0 ? '+' : '') + Math.round(offset) + 'ms';
+  });
+  document.getElementById('dbgOffsets').textContent = offsets.length > 0 ? offsets.join('  ') : '—';
+}
+
+document.addEventListener('keydown', function(e) {
+  // D key: toggle debug overlay (during gameplay)
+  if (e.key === 'd' || e.key === 'D') {
+    debugVisible = !debugVisible;
+    const overlay = document.getElementById('debugOverlay');
+    if (overlay) overlay.classList.toggle('visible', debugVisible);
+    if (debugVisible) updateDebugOverlay();
+  }
+
+  // E key: export appState as JSON blob download
+  if (e.key === 'e' || e.key === 'E') {
+    try {
+      const exportData = Object.assign({}, appState, {
+        hexGrid: (window.TerritoryEngine && appState.hexGrid)
+          ? TerritoryEngine.gridToSaved(appState.hexGrid)
+          : null,
+        exportedAt: new Date().toISOString()
+      });
+      const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href     = url;
+      a.download = 'rhythm-territory-state-' + Date.now() + '.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      console.log('[Export] State exported to JSON');
+    } catch (err) {
+      console.error('[Export] Failed:', err);
+    }
+  }
+});
+
 // ===== RESIZE HANDLING =====
 window.addEventListener('resize', drawHexMap);
 
@@ -2111,9 +2263,8 @@ document.addEventListener('DOMContentLoaded', function() {
   console.log('[Persistence] State loaded. Hexes owned:', countPlayerHexes(),
               '| Sessions played:', appState.playHistory.length,
               '| Streak:', appState.streakCount);
-  // Sync hex count stat on home screen
-  const hexCountEl = document.querySelector('.map-stat .num');
-  if (hexCountEl) hexCountEl.textContent = countPlayerHexes();
+  // Sync all home screen stats on load
+  updateHomeStats();
 });
 </script>
 
