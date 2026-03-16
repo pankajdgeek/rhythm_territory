@@ -2,7 +2,7 @@
 # Sprint: Core Loop (Week 1, Days 1-5)
 version: "1.0"
 created: "2026-03-16T06:30:00Z"
-last_updated: "2026-03-16T06:30:00Z"
+last_updated: "2026-03-16T07:30:00Z"
 
 goal:
   sprint_id: "S01"
@@ -33,17 +33,20 @@ features:
 
   - id: "S01-F002"
     name: "Territory Data Model + Gameplay Connection"
-    status: "untested"
+    status: "passing"
     priority: 2
     domain: "general"
     effort_days: 1.5
     description: "Hex grid as data model, accuracy -> hex gain/loss. See epic domain-memory.yaml."
     last_attempt:
-      timestamp: null
-      agent: null
-      result: null
+      timestamp: "2026-03-16T07:30:00Z"
+      agent: "worker"
+      result: "passing"
       error: null
-    attempts: []
+    attempts:
+      - timestamp: "2026-03-16T07:30:00Z"
+        approach: "Created territory-engine.js (window.TerritoryEngine) with initGrid, gridToSaved, gridFromSaved, calculateTerritoryDelta, applySessionResult, ownerToStyle. Refactored drawHexMap() in prototype.html to render from hexGrid data model. Added applyAndShowResults() wired to showScreen('results')."
+        result: "passing"
 
   - id: "S01-F003"
     name: "localStorage Persistence"
@@ -85,6 +88,12 @@ log:
     action: "completed_feature"
     feature_id: "S01-F001"
     result: "Created beat-generator.js (mulberry32 PRNG, seededRNG, generateBeat with 4-phase structure). Modified prototype.html: added <script src> tag, wired startGameplay() to BeatGenerator.generateBeat(dailySeed), wired scheduleBgBeats() to use currentBeat.bpm and phase instrument params. URL ?seed= param supported. Pulse animation and ghost indicators use generated BPM."
+    duration_ms: 0
+  - timestamp: "2026-03-16T07:30:00Z"
+    agent: "worker"
+    action: "completed_feature"
+    feature_id: "S01-F002"
+    result: "Created territory-engine.js with full TerritoryEngine namespace (initGrid 7x5, calculateTerritoryDelta with TERRITORY_CONSTANTS, applySessionResult expand/shrink logic, contested shimmer, gridToSaved/gridFromSaved). Refactored prototype.html drawHexMap() to render from hexGrid data model. Added applyAndShowResults() that applies territory delta and updates results screen with real tap data. Script tag added before inline script."
     duration_ms: 0
 
 current:
