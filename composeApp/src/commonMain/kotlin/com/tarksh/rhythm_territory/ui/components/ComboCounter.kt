@@ -98,6 +98,7 @@ fun ComboCounter(
             },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        // Display combo as "7×" format (design sample: .combo-num)
         AnimatedContent(
             targetState = combo,
             transitionSpec = {
@@ -107,7 +108,7 @@ fun ComboCounter(
             label = "combo-number"
         ) { displayCombo ->
             Text(
-                text       = if (displayCombo > 0) displayCombo.toString() else "",
+                text       = if (displayCombo > 0) "${displayCombo}\u00D7" else "",
                 color      = comboColor,
                 fontSize   = fontSize,
                 fontWeight = FontWeight.ExtraBold,
@@ -116,13 +117,14 @@ fun ComboCounter(
             )
         }
 
-        if (combo >= 4) {
+        // "COMBO" label always shown when combo is active (design sample: .combo-label)
+        if (combo > 0) {
             Text(
-                text       = "COMBO",
-                color      = comboColor.copy(alpha = 0.70f),
-                fontSize   = 10.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign  = TextAlign.Center,
+                text          = "COMBO",
+                color         = comboColor.copy(alpha = 0.70f),
+                fontSize      = 10.sp,
+                fontWeight    = FontWeight.Bold,
+                textAlign     = TextAlign.Center,
                 letterSpacing = 1.5.sp
             )
         }

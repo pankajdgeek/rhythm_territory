@@ -140,6 +140,13 @@ class GameSession(
     /** True if the session tick loop is still active. */
     fun isRunning(): Boolean = running
 
+    /** Cancel the session immediately without firing onComplete. */
+    fun cancel() {
+        running = false
+        tickJob?.cancel()
+        tickJob = null
+    }
+
     // ===== Internal helpers =====
 
     /** Called on every ~16ms tick to expire overdue targets and fire checkpoints. */

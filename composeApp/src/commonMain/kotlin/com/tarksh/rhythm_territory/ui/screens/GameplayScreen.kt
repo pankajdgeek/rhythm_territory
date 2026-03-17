@@ -187,12 +187,13 @@ fun GameplayScreen(viewModel: GameViewModel) {
                     .height(72.dp)
             )
 
-            // ApproachIndicators — 42% of remaining vertical space
-            // Passes ghosts for G-08 ghost indicators
+            // ApproachIndicators — 80% of remaining vertical space
+            // Full focus on the rhythm lane — territory map removed during gameplay
+            // to reduce clutter and let the player concentrate on tapping.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(0.42f)
+                    .weight(0.80f)
             ) {
                 ApproachIndicators(
                     upcomingTargets = upcomingTargets,
@@ -204,11 +205,11 @@ fun GameplayScreen(viewModel: GameViewModel) {
                 )
             }
 
-            // TapZone — 18% — captures taps, shows ripple + bright hit line (G-02)
+            // TapZone — 20% — captures taps, shows ripple + bright hit line
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(0.18f)
+                    .weight(0.20f)
             ) {
                 TapZone(
                     onTap            = { tapTimeMs -> viewModel.onTap(tapTimeMs) },
@@ -231,24 +232,6 @@ fun GameplayScreen(viewModel: GameViewModel) {
                         modifier  = Modifier.fillMaxSize()
                     )
                 }
-            }
-
-            // HexMapCanvas — 40% — live territory state with BPM pulse
-            // G-04: passes lastTapResult for reactive hex flash
-            // G-09: passes isDropPhase for intensity escalation
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(0.40f)
-                    .padding(bottom = 8.dp)
-            ) {
-                HexMapCanvas(
-                    grid          = hexGrid,
-                    bpm           = bpm,
-                    modifier      = Modifier.fillMaxSize(),
-                    lastTapResult = lastTapResult.value,
-                    isDropPhase   = isDropPhase
-                )
             }
         }
 
@@ -492,66 +475,67 @@ private fun GameplayHeader(
     val minutes = remainingSecs / 60
     val seconds = remainingSecs % 60
 
-    Column(
+    // Header: [exit button] [centered timer + phase label] [combo display]
+    // Matches design sample .hud layout exactly.
+    Row(
         modifier = modifier
             .background(ColorBackground)
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
+        // Exit button — circular background (matches design sample .close-btn)
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Exit button — circular background (matches design sample .close-btn)
-            Box(
-                modifier = Modifier
-                    .padding(end = 12.dp)
-                    .drawBehind {
-                        drawCircle(
-                            color  = Color.White.copy(alpha = 0.06f),
-                            radius = size.minDimension * 0.9f
-                        )
-                    }
-                    .clickable(
-                        indication        = null,
-                        interactionSource = remember { MutableInteractionSource() },
-                        onClick           = onExit
+                .drawBehind {
+                    drawCircle(
+                        color  = Color.White.copy(alpha = 0.06f),
+                        radius = size.minDimension * 0.9f
                     )
-                    .padding(10.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text     = "✕",
-                    color    = ColorTextSecondary,
-                    fontSize = 18.sp
+                }
+                .clickable(
+                    indication        = null,
+                    interactionSource = remember { MutableInteractionSource() },
+                    onClick           = onExit
                 )
-            }
+                .padding(10.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text     = "\u2715",
+                color    = ColorTextSecondary,
+                fontSize = 18.sp
+            )
+        }
 
-            // Timer display (G-06: color-coded per phase)
+        Spacer(modifier = Modifier.weight(1f))
+
+        // Center block: timer on top, phase label directly below (G-06)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text       = "%d:%02d".format(minutes, seconds),
                 color      = timerColor,
                 fontSize   = 28.sp,
                 fontWeight = FontWeight.ExtraBold
             )
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            // Combo — always rendered (visible when > 0)
-            if (combo > 0) {
-                ComboCounter(combo = combo)
-            }
+            Text(
+                text          = phaseLabel,
+                color         = phaseColor.copy(alpha = 0.90f),
+                fontSize      = 10.sp,
+                fontWeight    = FontWeight.Bold,
+                letterSpacing = 2.sp,
+                modifier      = Modifier.padding(top = 1.dp)
+            )
         }
 
-        // Phase label under timer (G-06: phase-aware label with letter spacing)
-        Text(
-            text          = phaseLabel,
-            color         = phaseColor.copy(alpha = 0.90f),
-            fontSize      = 11.sp,
-            fontWeight    = FontWeight.Bold,
-            letterSpacing = 2.sp,
-            modifier      = Modifier.padding(top = 2.dp)
-        )
+        Spacer(modifier = Modifier.weight(1f))
+
+        // Combo column aligned to right — shows "7×" + "COMBO" label
+        // Hidden when combo is 0 to avoid blank space
+        if (combo > 0) {
+            ComboCounter(combo = combo)
+        } else {
+            // Reserve same width as combo display to keep timer centered
+            Spacer(modifier = Modifier.padding(horizontal = 20.dp))
+        }
     }
 }

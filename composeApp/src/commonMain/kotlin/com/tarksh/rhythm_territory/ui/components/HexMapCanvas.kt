@@ -74,7 +74,8 @@ private fun hexCenter(
 private fun hexPath(centre: Offset, size: Float): Path {
     val path = Path()
     for (i in 0 until 6) {
-        val angleDeg = 60f * i          // flat-top: first vertex at 0°
+        // Pointy-top: first vertex at -90° (top). Gives sharper, more recognizable hex shape.
+        val angleDeg = 60f * i - 30f
         val angleRad = Math.PI.toFloat() / 180f * angleDeg
         val vx = centre.x + size * cos(angleRad)
         val vy = centre.y + size * sin(angleRad)
@@ -203,7 +204,7 @@ fun HexMapCanvas(
                 val cell   = grid[row][col]
                 val pos    = HexPos(row, col)
                 val centre = hexCenter(row, col, hexSize, offsetX, offsetY)
-                val path   = hexPath(centre, hexSize * 0.92f) // slight gap between hexes
+                val path   = hexPath(centre, hexSize * 0.96f) // tight gap for sharp definition
 
                 // Base color from owner
                 val baseColor = ownerColor(cell.owner)
@@ -257,13 +258,14 @@ fun HexMapCanvas(
                     )
                 }
 
-                // Stroke
+                // Stroke — owned hexes get a brighter, thicker border for definition
                 val strokeColor = if (cell.owner != null) {
-                    displayColor.copy(alpha = 0.45f)
+                    displayColor.copy(alpha = 0.6f)
                 } else {
-                    ColorHexUnownedStroke
+                    ColorHexUnownedStroke.copy(alpha = 0.4f)
                 }
-                drawPath(path, color = strokeColor, style = Stroke(width = 1.5f))
+                val strokeWidth = if (cell.owner != null) 2.5f else 1.5f
+                drawPath(path, color = strokeColor, style = Stroke(width = strokeWidth))
             }
         }
     }

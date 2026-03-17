@@ -10,10 +10,19 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tarksh.rhythm_territory.theme.RhythmTheme
 import com.tarksh.rhythm_territory.ui.screens.CalibrationScreen
@@ -103,20 +112,27 @@ fun App(
     val appState by vm.appState.collectAsState()
 
     RhythmTheme(playerHue = appState.playerHue) {
-        // X-05: Screen transitions — slide/fade between screens
-        AnimatedContent(
-            targetState = screen,
-            transitionSpec = {
-                screenTransition(initialState, targetState)
-            },
-            label = "screen-transition"
-        ) { targetScreen ->
-            when (targetScreen) {
-                AppScreen.Home        -> HomeScreen(viewModel = vm)
-                AppScreen.Gameplay    -> GameplayScreen(viewModel = vm)
-                AppScreen.Results     -> ResultsScreen(viewModel = vm)
-                AppScreen.Calibration -> CalibrationScreen(audioEngine = vm.audioEngine, viewModel = vm)
-                AppScreen.DailyGate   -> DailyGateScreen(viewModel = vm)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFF0A0E1A))
+                .padding(WindowInsets.systemBars.asPaddingValues())
+        ) {
+            // X-05: Screen transitions — slide/fade between screens
+            AnimatedContent(
+                targetState = screen,
+                transitionSpec = {
+                    screenTransition(initialState, targetState)
+                },
+                label = "screen-transition"
+            ) { targetScreen ->
+                when (targetScreen) {
+                    AppScreen.Home        -> HomeScreen(viewModel = vm)
+                    AppScreen.Gameplay    -> GameplayScreen(viewModel = vm)
+                    AppScreen.Results     -> ResultsScreen(viewModel = vm)
+                    AppScreen.Calibration -> CalibrationScreen(audioEngine = vm.audioEngine, viewModel = vm)
+                    AppScreen.DailyGate   -> DailyGateScreen(viewModel = vm)
+                }
             }
         }
     }

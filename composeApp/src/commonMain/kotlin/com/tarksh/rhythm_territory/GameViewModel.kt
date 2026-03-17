@@ -297,8 +297,11 @@ class GameViewModel(
      * Results are not recorded.
      */
     fun onSessionEnd() {
-        audioEngine.stop()
+        uiTickJob?.cancel()
+        uiTickJob = null
+        activeSession?.cancel()
         activeSession = null
+        audioEngine.stop()
         _gameState.value = null
         navigate(AppScreen.Home)
     }
