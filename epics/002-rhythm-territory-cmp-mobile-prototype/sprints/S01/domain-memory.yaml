@@ -11,7 +11,7 @@
 
 version: "1.0"
 created: "2026-03-16T16:35:00Z"
-last_updated: "2026-03-17T04:49:51Z"
+last_updated: "2026-03-17T04:52:23Z"
 goal:
   original_prompt: "Port KMP game engine — models, SeededRandom, BeatGenerator, TerritoryEngine, GhostEngine, ScoringEngine + unit tests"
   expanded_description: |
@@ -108,16 +108,16 @@ features:
   - id: "S01-F005"
     name: "GhostEngine"
     description: "GhostEngine.kt: generateGhosts(seed, grid): List<Ghost>. 3 synthetic ghosts (easy 55-65%, med 75-85%, hard 88-95%). contestTerritories(playerDelta, ghosts, grid): TerritoryDelta. Deterministic from seed."
-    status: "untested"
+    status: "passing"
     test_file: "composeApp/src/commonTest/kotlin/com/tarksh/rhythm_territory/GhostEngineTest.kt"
     impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/engine/GhostEngine.kt"
     priority: 5
     dependencies: ["S01-F001", "S01-F002", "S01-F004"]
     domain: "backend"
     last_attempt:
-      timestamp: null
+      timestamp: "2026-03-17T04:52:14Z"
       agent: null
-      result: null
+      result: passing
       error: null
     attempts: []
   - id: "S01-F006"
@@ -162,6 +162,11 @@ log:
     action: completed_feature
     result: Implemented ScoringEngine.kt (classifyTap with calibration, calculateAccuracy) and ScoringEngineTest.kt. 23 tests passing. Fixed stale gradle config cache that hid pre-existing BeatGenerator compile errors.
     feature_id: S01-F006
+  - timestamp: "2026-03-17T04:52:21Z"
+    agent: worker
+    action: completed_feature
+    result: 'Implemented GhostEngine.kt (generateGhosts port of JS territory-engine.js) and GhostEngineTest.kt. 20 new tests pass covering tier ranges, hex zone assignments, determinism, and resolveContestation via TerritoryEngine. Total: 110 tests passing.'
+    feature_id: S01-F005
 tried: {}
 current:
   feature_id: null
