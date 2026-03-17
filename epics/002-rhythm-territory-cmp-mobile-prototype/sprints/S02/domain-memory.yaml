@@ -10,7 +10,7 @@
 
 version: "1.0"
 created: "2026-03-16T16:35:00Z"
-last_updated: "2026-03-17T05:16:54Z"
+last_updated: "2026-03-17T05:22:21Z"
 goal:
   original_prompt: "Android platform layer (audio + persistence actual implementations) + Compose UI (all screens + hex canvas)"
   expanded_description: |
@@ -60,16 +60,16 @@ features:
   - id: "S02-F001"
     name: "RhythmTheme (OKLCH colors)"
     description: "RhythmTheme.kt: MaterialTheme wrapper with OKLCH-derived color tokens matching prototype.html. Player hue 280 (purple), ghost_easy hue 150 (green), ghost_med hue 30 (orange), ghost_hard hue 200 (blue). Dark theme only for prototype."
-    status: "untested"
+    status: "passing"
     test_file: ""
     impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/theme/RhythmTheme.kt"
     priority: 11
     dependencies: []
     domain: "frontend"
     last_attempt:
-      timestamp: null
+      timestamp: "2026-03-17T05:22:05Z"
       agent: null
-      result: null
+      result: passing
       error: null
     attempts: []
   - id: "S02-F002"
@@ -120,16 +120,16 @@ features:
   - id: "S02-F005"
     name: "TapZone + ApproachIndicators + ComboCounter"
     description: "TapZone.kt: full-screen pointerInput tap capture, emits tap timestamp. ApproachIndicators.kt: circles falling from top, each keyed to a TapTarget.timeMs, hit/miss visual feedback. ComboCounter.kt: combo number with color escalation at 4/8/16 streak."
-    status: "untested"
+    status: "passing"
     test_file: ""
     impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/ui/components/"
     priority: 22
     dependencies: ["S02-F001"]
     domain: "frontend"
     last_attempt:
-      timestamp: null
+      timestamp: "2026-03-17T05:22:09Z"
       agent: null
-      result: null
+      result: passing
       error: null
     attempts: []
   - id: "S02-F006"
@@ -199,6 +199,11 @@ log:
     action: completed_feature
     result: Implemented App.kt (AppScreen enum + factory-based App composable + screen stubs), GameViewModel.kt (StateFlow navigation, AppState persistence, GameSession wiring, onTap/startSession/onSessionEnd), currentDateString expect/actual for Android+iOS, updated MainActivity with LifecycleEventObserver for ON_STOP saves. Build verified with compileDebugKotlinAndroid.
     feature_id: S02-F004
+  - timestamp: "2026-03-17T05:22:18Z"
+    agent: worker
+    action: completed_feature
+    result: Implemented RhythmTheme.kt (OKLCH→sRGB conversion, color constants, MaterialTheme wrapper), HexMapCanvas.kt (flat-top hex grid, BPM pulse, contested shimmer, per-hex Animatable gain/loss anims), TapZone.kt (pointerInput onPress, ripple), ApproachIndicators.kt (falling circles, hit feedback), ComboCounter.kt (escalating color at 4/8/16). Build verified with compileDebugKotlinAndroid.
+    feature_id: S02-F001,S02-F005
 tried: {}
 current:
   feature_id: null
