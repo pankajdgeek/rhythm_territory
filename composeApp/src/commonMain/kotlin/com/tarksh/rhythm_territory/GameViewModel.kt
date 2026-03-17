@@ -14,9 +14,12 @@ import com.tarksh.rhythm_territory.model.HexCell
 import com.tarksh.rhythm_territory.model.TapResult
 import com.tarksh.rhythm_territory.persistence.StateStore
 import com.tarksh.rhythm_territory.util.DateUtils
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -54,6 +57,9 @@ class GameViewModel(
 
     /** Active GameSession; null when not playing. */
     private var activeSession: GameSession? = null
+
+    /** Coroutine that pushes elapsed time to _gameState every frame. */
+    private var uiTickJob: Job? = null
 
     // ===== Lifecycle =====
 
@@ -181,6 +187,7 @@ class GameViewModel(
                 stateStore.save(snapshot)
             },
             onComplete = { record ->
+                uiTickJob?.cancel()
                 viewModelScope.launch {
                     val currentState = _appState.value
 
@@ -252,6 +259,20 @@ class GameViewModel(
         audioEngine.initialize()
         audioEngine.scheduleBeats(beatMap.audioEvents, beatMap.bpm)
         session.start()
+
+        // UI tick loop: push elapsed time + combo to _gameState every ~32ms
+        uiTickJob?.cancel()
+        uiTickJob = viewModelScope.launch {
+            while (isActive && session.isRunning()) {
+                val elapsed = audioEngine.getPlaybackPositionMs()
+                _gameState.value = _gameState.value?.copy(
+                    elapsed = elapsed,
+                    combo = session.getCombo(),
+                    tapResults = session.getTapResults()
+                )
+                delay(32L)
+            }
+        }
 
         navigate(AppScreen.Gameplay)
     }

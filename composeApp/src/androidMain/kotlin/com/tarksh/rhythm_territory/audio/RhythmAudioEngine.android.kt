@@ -150,24 +150,34 @@ actual class RhythmAudioEngine actual constructor(context: Any) {
     private val poolLock = Any()
     private val MAX_STREAMS = 8
 
-    private fun createAudioTrack(pcm: ByteArray): AudioTrack {
-        val attr = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_GAME)
-            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-            .build()
-        val format = AudioFormat.Builder()
-            .setSampleRate(SAMPLE_RATE)
-            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-            .build()
-        val track = AudioTrack.Builder()
-            .setAudioAttributes(attr)
-            .setAudioFormat(format)
-            .setBufferSizeInBytes(pcm.size)
-            .setTransferMode(AudioTrack.MODE_STATIC)
-            .build()
-        track.write(pcm, 0, pcm.size)
-        return track
+    private fun createAudioTrack(pcm: ByteArray): AudioTrack? {
+        val minBuf = AudioTrack.getMinBufferSize(
+            SAMPLE_RATE,
+            AudioFormat.CHANNEL_OUT_MONO,
+            AudioFormat.ENCODING_PCM_16BIT
+        )
+        val bufSize = maxOf(pcm.size, if (minBuf > 0) minBuf else pcm.size)
+        return try {
+            val attr = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build()
+            val format = AudioFormat.Builder()
+                .setSampleRate(SAMPLE_RATE)
+                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                .build()
+            val track = AudioTrack.Builder()
+                .setAudioAttributes(attr)
+                .setAudioFormat(format)
+                .setBufferSizeInBytes(bufSize)
+                .setTransferMode(AudioTrack.MODE_STATIC)
+                .build()
+            track.write(pcm, 0, pcm.size)
+            track
+        } catch (e: Exception) {
+            null
+        }
     }
 
     private fun playSoundInternal(instrument: String) {
@@ -183,7 +193,7 @@ actual class RhythmAudioEngine actual constructor(context: Any) {
             }
             // If pool not at max, create new
             if (audioTrackPool.size < MAX_STREAMS) {
-                val track = createAudioTrack(pcm)
+                val track = createAudioTrack(pcm) ?: return
                 audioTrackPool.add(Pair(instrument, track))
                 track.play()
                 return
@@ -194,9 +204,12 @@ actual class RhythmAudioEngine actual constructor(context: Any) {
             if (victim != null) {
                 val (_, vTrack) = victim
                 vTrack.stop()
-                // Replace with new PCM for this instrument
+                vTrack.release()
                 val idx = audioTrackPool.indexOf(victim)
-                val newTrack = createAudioTrack(pcm)
+                val newTrack = createAudioTrack(pcm) ?: run {
+                    audioTrackPool.removeAt(idx)
+                    return
+                }
                 audioTrackPool[idx] = Pair(instrument, newTrack)
                 newTrack.play()
             }
@@ -296,7 +309,9 @@ actual class RhythmAudioEngine actual constructor(context: Any) {
         synchronized(poolLock) {
             audioTrackPool.forEach { (_, track) ->
                 runCatching { track.stop() }
+                runCatching { track.release() }
             }
+            audioTrackPool.clear()
         }
     }
 
