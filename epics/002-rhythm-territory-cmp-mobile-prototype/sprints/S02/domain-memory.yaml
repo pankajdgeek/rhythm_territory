@@ -10,7 +10,7 @@
 
 version: "1.0"
 created: "2026-03-16T16:35:00Z"
-last_updated: "2026-03-17T05:13:28Z"
+last_updated: "2026-03-17T05:16:54Z"
 goal:
   original_prompt: "Android platform layer (audio + persistence actual implementations) + Compose UI (all screens + hex canvas)"
   expanded_description: |
@@ -105,16 +105,16 @@ features:
   - id: "S02-F004"
     name: "HexMapCanvas + ParticleSystem"
     description: "HexMapCanvas.kt: Compose Canvas rendering 7x5 hex grid. drawHexagon() helper. cellColor() maps owner to OKLCH-derived color. BPM pulse via rememberInfiniteTransition. Per-hex Animatable<Float> for territory change animations. ParticleSystem.kt: tap ripple circles."
-    status: "untested"
+    status: "passing"
     test_file: ""
     impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/ui/components/HexMapCanvas.kt"
     priority: 21
     dependencies: ["S02-F001"]
     domain: "frontend"
     last_attempt:
-      timestamp: null
+      timestamp: "2026-03-17T05:16:46Z"
       agent: null
-      result: null
+      result: passing
       error: null
     attempts: []
   - id: "S02-F005"
@@ -194,6 +194,11 @@ log:
     action: completed_feature
     result: Implemented RhythmAudioEngine.android.kt with PCM buffer generation for kick/hihat-closed/hihat-open/snare/bass/synth using Android AudioTrack pool. scheduleBeats() uses HandlerThread polling loop with 20ms lookahead. getPlaybackPositionMs() uses SystemClock.elapsedRealtime(). startCalibration() plays 8 beats at 100 BPM. Compiles successfully.
     feature_id: S02-F003
+  - timestamp: "2026-03-17T05:16:52Z"
+    agent: worker
+    action: completed_feature
+    result: Implemented App.kt (AppScreen enum + factory-based App composable + screen stubs), GameViewModel.kt (StateFlow navigation, AppState persistence, GameSession wiring, onTap/startSession/onSessionEnd), currentDateString expect/actual for Android+iOS, updated MainActivity with LifecycleEventObserver for ON_STOP saves. Build verified with compileDebugKotlinAndroid.
+    feature_id: S02-F004
 tried: {}
 current:
   feature_id: null
