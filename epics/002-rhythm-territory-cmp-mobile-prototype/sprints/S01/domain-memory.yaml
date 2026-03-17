@@ -1,0 +1,168 @@
+# Domain Memory v1.0
+# Sprint S01: KMP Game Engine
+# Parent epic: 002-rhythm-territory-cmp-mobile-prototype
+#
+# GOAL: Port all shared game logic to commonMain Kotlin.
+# Zero platform dependencies. Full unit test coverage.
+# Tests MUST verify identical output to JS reference implementations.
+#
+# Reference: beat-generator.js + territory-engine.js are the source of truth.
+# Days: 1-4
+
+version: "1.0"
+created: "2026-03-16T16:35:00Z"
+last_updated: "2026-03-17T04:44:59Z"
+goal:
+  original_prompt: "Port KMP game engine — models, SeededRandom, BeatGenerator, TerritoryEngine, GhostEngine, ScoringEngine + unit tests"
+  expanded_description: |
+    All commonMain Kotlin code that is purely algorithmic with zero platform
+    dependencies. The JS prototypes are the specification — same seed = same output.
+
+    Key porting notes:
+      - SeededRandom: djb2 hash + mulberry32 PRNG. Must match JS byte-for-byte
+        on the 7 verified seeds (see epic domain-memory.yaml reference.verified_seeds)
+      - BeatGenerator: 4-phase structure, BPM 90-130, 60-second session
+      - TerritoryEngine: 7x5 hex grid, accuracy-to-territory formula (weights + scale 0.12)
+      - GhostEngine: synthetic ghost generation with 3 tiers (easy/med/hard), contestation
+      - ScoringEngine: tap tier classification (Perfect 20ms, Great 50ms, Good 100ms, OK 150ms)
+      - All models: @Serializable data classes ready for Phase 1 Supabase integration
+  success_criteria:
+    - "SeededRandom('2026-03-18').nextFloat() sequence matches JS mulberry32 for same seed hash"
+    - "BeatGenerator.generate('2026-03-18').bpm == 124 (and all 7 verified seeds match)"
+    - "TerritoryEngine.calculateDelta() at 95% accuracy gives +6 to +8 hexes"
+    - "TerritoryEngine.calculateDelta() at 65% accuracy gives -2 to +2 hexes"
+    - "TerritoryEngine.calculateDelta() at 0% accuracy gives -4 to -6 hexes"
+    - "GhostEngine generates 3 ghosts with accuracy in expected tier ranges"
+    - "ScoringEngine.classify(tapMs, targetMs) returns correct TapTier for all windows"
+    - "All unit tests pass: ./gradlew :composeApp:testDebugUnitTest"
+    - "No runtime dependencies on android.* or platform APIs in commonMain"
+  constraints:
+    - "commonMain only — no androidMain or iosMain imports"
+    - "kotlinx.serialization on all data classes (use @Serializable)"
+    - "SeededRandom must use djb2 hash then mulberry32 — exact same algorithm as JS"
+    - "Do NOT use kotlin.random.Random — it is not deterministic across platforms with string seeds"
+    - "TerritoryConstants.SCALE_FACTOR = 0.12f (tunable for playtesting)"
+    - "HexGrid is 7 rows x 5 cols (35 cells) for prototype"
+    - "AppState version field = 1 (for migration compatibility in Phase 1)"
+features:
+  - id: "S01-F001"
+    name: "Data models"
+    description: "All @Serializable data classes: BeatMap, Phase, TapTarget, AudioEvent, HexCell, HexGrid, TerritoryDelta, Ghost, GhostTier, SessionRecord, TapResult, TapTier, AppState. Matches Kotlin plan from plan.md exactly."
+    status: "passing"
+    test_file: "composeApp/src/commonTest/kotlin/com/tarksh/rhythm_territory/ModelsTest.kt"
+    impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/model/"
+    priority: 1
+    dependencies: []
+    domain: "backend"
+    last_attempt:
+      timestamp: "2026-03-17T04:44:53Z"
+      agent: null
+      result: passing
+      error: null
+    attempts: []
+  - id: "S01-F002"
+    name: "SeededRandom (Mulberry32 PRNG)"
+    description: "SeededRandom.kt: djb2 string hash then mulberry32. Must produce identical float sequences to JS seededRNG() for same string seed. Validate against all 7 verified seeds."
+    status: "passing"
+    test_file: "composeApp/src/commonTest/kotlin/com/tarksh/rhythm_territory/SeededRandomTest.kt"
+    impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/util/SeededRandom.kt"
+    priority: 2
+    dependencies: []
+    domain: "backend"
+    last_attempt:
+      timestamp: "2026-03-17T04:44:59Z"
+      agent: null
+      result: passing
+      error: null
+    attempts: []
+  - id: "S01-F003"
+    name: "BeatGenerator"
+    description: "BeatGenerator.kt: generate(seed: String): BeatMap. 4-phase structure (SlowOpen, LockIn, Drop, Hold), BPM 90-130 from seed, tap target generation with syncopation. Must match JS generateBeat() output."
+    status: "untested"
+    test_file: "composeApp/src/commonTest/kotlin/com/tarksh/rhythm_territory/BeatGeneratorTest.kt"
+    impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/engine/BeatGenerator.kt"
+    priority: 3
+    dependencies: ["S01-F001", "S01-F002"]
+    domain: "backend"
+    last_attempt:
+      timestamp: null
+      agent: null
+      result: null
+      error: null
+    attempts: []
+  - id: "S01-F004"
+    name: "TerritoryEngine"
+    description: "TerritoryEngine.kt: initGrid() 7x5 with default ownership layout, calculateDelta(tapResults) using weights + scale_factor + MAX_GAIN/MAX_LOSS, applyDelta(grid, delta). Must match JS territory formula exactly."
+    status: "untested"
+    test_file: "composeApp/src/commonTest/kotlin/com/tarksh/rhythm_territory/TerritoryEngineTest.kt"
+    impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/engine/TerritoryEngine.kt"
+    priority: 4
+    dependencies: ["S01-F001"]
+    domain: "backend"
+    last_attempt:
+      timestamp: null
+      agent: null
+      result: null
+      error: null
+    attempts: []
+  - id: "S01-F005"
+    name: "GhostEngine"
+    description: "GhostEngine.kt: generateGhosts(seed, grid): List<Ghost>. 3 synthetic ghosts (easy 55-65%, med 75-85%, hard 88-95%). contestTerritories(playerDelta, ghosts, grid): TerritoryDelta. Deterministic from seed."
+    status: "untested"
+    test_file: "composeApp/src/commonTest/kotlin/com/tarksh/rhythm_territory/GhostEngineTest.kt"
+    impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/engine/GhostEngine.kt"
+    priority: 5
+    dependencies: ["S01-F001", "S01-F002", "S01-F004"]
+    domain: "backend"
+    last_attempt:
+      timestamp: null
+      agent: null
+      result: null
+      error: null
+    attempts: []
+  - id: "S01-F006"
+    name: "ScoringEngine"
+    description: "ScoringEngine.kt: classify(tapMs, targetMs, calibrationOffsetMs): TapTier. Combo multiplier logic (escalates at 4, 8, 16 streak). calculateAccuracy(tapResults): Float (0.0-1.0)."
+    status: "untested"
+    test_file: "composeApp/src/commonTest/kotlin/com/tarksh/rhythm_territory/ScoringEngineTest.kt"
+    impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/engine/ScoringEngine.kt"
+    priority: 6
+    dependencies: ["S01-F001"]
+    domain: "backend"
+    last_attempt:
+      timestamp: null
+      agent: null
+      result: null
+      error: null
+    attempts: []
+log:
+  - timestamp: "2026-03-16T16:35:00Z"
+    agent: "initializer"
+    action: "expanded_goal"
+    feature_id: null
+    result: "Sprint S01 domain memory initialized with 6 features: data models, SeededRandom, BeatGenerator, TerritoryEngine, GhostEngine, ScoringEngine"
+    duration_ms: 0
+  - timestamp: "2026-03-17T04:44:59Z"
+    agent: worker
+    action: completed_feature
+    result: Implemented S01-F001 data models and S01-F002 SeededRandom. 29 tests passing (14 models + 15 PRNG). Added kotlinx-serialization. All 7 verified seeds produce correct BPM via mulberry32 port.
+    feature_id: S01-F002
+tried: {}
+current:
+  feature_id: null
+  started_at: null
+  status: "idle"
+tests:
+  total: 0
+  passing: 0
+  failing: 0
+  skipped: 0
+  last_run: null
+  command: "./gradlew :composeApp:testDebugUnitTest"
+  coverage: null
+metadata:
+  workflow_type: "sprint"
+  parent_epic: "002-rhythm-territory-cmp-mobile-prototype"
+  sprint_id: "S01"
+  source: "initializer"
+  migration_date: null
