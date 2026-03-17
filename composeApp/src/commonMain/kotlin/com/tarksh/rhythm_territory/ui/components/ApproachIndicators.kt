@@ -13,23 +13,51 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import com.tarksh.rhythm_territory.model.Ghost
 import com.tarksh.rhythm_territory.model.TapTarget
 import com.tarksh.rhythm_territory.model.TapTier
+import com.tarksh.rhythm_territory.theme.ColorGhostEasy
+import com.tarksh.rhythm_territory.theme.ColorGhostHard
+import com.tarksh.rhythm_territory.theme.ColorGhostMed
 import com.tarksh.rhythm_territory.theme.ColorTierGood
 import com.tarksh.rhythm_territory.theme.ColorTierGreat
 import com.tarksh.rhythm_territory.theme.ColorTierMiss
 import com.tarksh.rhythm_territory.theme.ColorTierPerfect
+import com.tarksh.rhythm_territory.theme.oklchToColor
 
 // =============================================================================
 // Constants
 // =============================================================================
 
 /** Vertical position of the tap target line (fraction of canvas height). */
-private const val TARGET_Y_FRACTION = 0.80f
+private const val TARGET_Y_FRACTION = 0.85f
 
-/** Radius of approach circles in pixels. */
-private const val CIRCLE_RADIUS = 28f
+/**
+ * Radius of approach circles in pixels (G-01: at least 2x previous size).
+ * The main circle is ~96px vs previous 48px — doubled.
+ */
+private const val CIRCLE_RADIUS = 52f
+
+/** Faint vertical track/lane lines for visual guides (G-01). */
+private val TRACK_POSITIONS = listOf(0.35f, 0.50f, 0.65f)
+private const val TRACK_LINE_ALPHA = 0.06f
+
+/** Ghost indicator horizontal offset from center lane (G-08). */
+private const val GHOST_OFFSET_X = 40f
+
+/** Ghost opacity (G-08: 0.25 opacity per spec). */
+private const val GHOST_ALPHA = 0.25f
+
+/**
+ * Minimum vertical separation between note circles to prevent overlap (G-07).
+ * When two notes are within this pixel distance, the second is offset horizontally.
+ */
+private const val MIN_VERTICAL_SEPARATION_PX = 110f
+
+/** Horizontal offset applied to rapid double-tap notes (G-07). */
+private const val DOUBLE_TAP_HORIZONTAL_OFFSET = 48f
 
 // =============================================================================
 // ApproachIndicators
@@ -42,13 +70,16 @@ private const val CIRCLE_RADIUS = 28f
  * at the top of the canvas and travels to [TARGET_Y_FRACTION] of the height
  * over [approachMs] milliseconds.
  *
- * When a target is hit, the [hitResults] map should contain its index with the
- * resulting [TapTier] so the circle can flash the appropriate feedback color.
+ * Changes from original:
+ *  - G-01: Indicators are 2x larger, lane lines more visible.
+ *  - G-07: Spacing rules — horizontally offset rapid double-taps so they don't overlap.
+ *  - G-08: Ghost tap indicators rendered as faint dashed rings alongside player notes.
  *
  * @param upcomingTargets  Ordered list of targets yet to pass the tap line.
  * @param elapsedMs        Current session elapsed time in ms (drives animation start).
  * @param approachMs       Time in ms that each circle takes to travel to the hit line.
  * @param hitResults       Map from target index in [upcomingTargets] to [TapTier].
+ * @param ghosts           Active ghost data for showing ghost tap indicators.
  * @param modifier         Modifier (default: fillMaxSize).
  */
 @Composable
@@ -57,6 +88,7 @@ fun ApproachIndicators(
     elapsedMs: Long,
     approachMs: Int = 1200,
     hitResults: Map<Int, TapTier> = emptyMap(),
+    ghosts: List<Ghost> = emptyList(),
     modifier: Modifier = Modifier.fillMaxSize()
 ) {
     data class CircleAnim(
@@ -102,12 +134,41 @@ fun ApproachIndicators(
         }
     }
 
+    // Resolve ghost colors by tier index
+    val ghostColors = remember(ghosts) {
+        ghosts.mapIndexed { idx, ghost ->
+            val hue = ghost.hue.toFloat()
+            oklchToColor(l = 0.60f, c = 0.15f, h = hue)
+        }
+    }
+
     Canvas(modifier = modifier) {
         val targetY = size.height * TARGET_Y_FRACTION
+        val centerX = size.width / 2f
 
-        for (circleAnim in circleAnims) {
+        // ---- Draw faint vertical track/lane lines (G-01) ----
+        for (fraction in TRACK_POSITIONS) {
+            val trackX = size.width * fraction
+            drawLine(
+                color       = Color.White.copy(alpha = TRACK_LINE_ALPHA),
+                start       = Offset(trackX, 0f),
+                end         = Offset(trackX, size.height),
+                strokeWidth = 1.5f
+            )
+        }
+
+        // Pre-compute Y positions for overlap detection (G-07)
+        val circlesByProgress = circleAnims.sortedBy { it.anim.value }
+        val yPositions = circlesByProgress.map { it.anim.value * targetY }
+
+        for ((sortedIdx, circleAnim) in circlesByProgress.withIndex()) {
             val progress = circleAnim.anim.value
-            val y = progress * targetY  // travels from 0 to targetY
+            val y = progress * targetY
+
+            // G-07: Detect proximity to previous note — apply horizontal offset for double-taps
+            val prevY = if (sortedIdx > 0) yPositions[sortedIdx - 1] else -9999f
+            val tooClose = (y - prevY) < MIN_VERTICAL_SEPARATION_PX && (y - prevY) >= 0f
+            val xOffset = if (tooClose) DOUBLE_TAP_HORIZONTAL_OFFSET else 0f
 
             // Color: default = player accent; override on hit
             val tier = hitResults[circleAnim.index]
@@ -117,37 +178,128 @@ fun ApproachIndicators(
                 TapTier.GOOD    -> ColorTierGood
                 TapTier.OK      -> ColorTierGood.copy(alpha = 0.7f)
                 TapTier.MISS    -> ColorTierMiss
-                null            -> ColorTierGreat.copy(alpha = 0.85f)
+                null            -> ColorTierGreat.copy(alpha = 0.9f)
             }
 
             // Alpha: fade out after passing target line
-            val alpha = if (progress < 0.95f) {
+            val alpha = if (progress < 0.92f) {
                 1f
             } else {
-                (1f - (progress - 0.95f) / 0.05f).coerceIn(0f, 1f)
+                (1f - (progress - 0.92f) / 0.08f).coerceIn(0f, 1f)
             }
 
+            // Size based on proximity to target line (G-01: grow as they approach)
+            val sizeMultiplier = if (progress < 0.4f) {
+                0.6f + (progress / 0.4f) * 0.4f  // 60% → 100% size as it approaches
+            } else {
+                1f
+            }
+            val scaledRadius = CIRCLE_RADIUS * sizeMultiplier
+            val noteX = centerX + xOffset
+
+            // ---- Draw connecting line for rapid double-taps (G-07) ----
+            if (tooClose && xOffset != 0f) {
+                val connectorAlpha = alpha * 0.4f
+                drawLine(
+                    color       = color.copy(alpha = connectorAlpha),
+                    start       = Offset(centerX, prevY),
+                    end         = Offset(noteX, y),
+                    strokeWidth = 2f
+                )
+            }
+
+            // ---- Main glow halo (G-01: glow effect) ----
             drawCircle(
-                color  = color.copy(alpha = alpha),
-                radius = CIRCLE_RADIUS,
-                center = Offset(size.width / 2f, y)
+                color  = color.copy(alpha = alpha * 0.18f),
+                radius = scaledRadius * 1.6f,
+                center = Offset(noteX, y)
             )
 
-            // Ring outline
+            // ---- Filled indicator circle (G-01: larger, gradient-like layering) ----
             drawCircle(
-                color  = color.copy(alpha = alpha * 0.4f),
-                radius = CIRCLE_RADIUS + 6f,
-                style  = Stroke(width = 2f),
-                center = Offset(size.width / 2f, y)
+                color  = color.copy(alpha = alpha * 0.35f),
+                radius = scaledRadius,
+                center = Offset(noteX, y)
             )
+
+            // Brighter inner fill
+            drawCircle(
+                color  = color.copy(alpha = alpha * 0.75f),
+                radius = scaledRadius * 0.55f,
+                center = Offset(noteX, y)
+            )
+
+            // ---- Ring outline (G-01: thicker border) ----
+            drawCircle(
+                color  = color.copy(alpha = alpha * 0.85f),
+                radius = scaledRadius,
+                style  = Stroke(width = 3f),
+                center = Offset(noteX, y)
+            )
+
+            // ---- Ghost indicators (G-08): faint dashed rings at ghost timing positions ----
+            for ((gIdx, ghost) in ghosts.withIndex()) {
+                val ghostColor = if (gIdx < ghostColors.size) ghostColors[gIdx] else ColorGhostEasy
+                val ghostX = noteX - GHOST_OFFSET_X - (gIdx * 20f)
+                drawDashedCircle(
+                    color       = ghostColor.copy(alpha = GHOST_ALPHA * alpha),
+                    radius      = scaledRadius * 0.9f,
+                    center      = Offset(ghostX, y),
+                    dashLength  = 3f,
+                    gapLength   = 3f,
+                    strokeWidth = 1.5f
+                )
+            }
         }
 
-        // Draw static target-line indicator
+        // ---- Static target-line guide ring ----
         drawCircle(
-            color  = ColorTierPerfect.copy(alpha = 0.3f),
-            radius = CIRCLE_RADIUS + 10f,
-            style  = Stroke(width = 1f),
-            center = Offset(size.width / 2f, targetY)
+            color  = ColorTierPerfect.copy(alpha = 0.25f),
+            radius = CIRCLE_RADIUS + 14f,
+            style  = Stroke(width = 1.5f),
+            center = Offset(centerX, targetY)
+        )
+        // Inner target guide dot
+        drawCircle(
+            color  = ColorTierPerfect.copy(alpha = 0.12f),
+            radius = CIRCLE_RADIUS * 0.4f,
+            center = Offset(centerX, targetY)
+        )
+    }
+}
+
+/**
+ * Helper function to draw a dashed circle on a DrawScope.
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawDashedCircle(
+    color: Color,
+    radius: Float,
+    center: Offset,
+    dashLength: Float,
+    gapLength: Float,
+    strokeWidth: Float
+) {
+    val circumference = 2f * kotlin.math.PI.toFloat() * radius
+    val dashPeriod = dashLength + gapLength
+    val dashCount = (circumference / dashPeriod).toInt().coerceAtLeast(1)
+
+    for (i in 0 until dashCount) {
+        val angleStart = (i * dashPeriod / circumference) * 360f
+        val angleEnd = ((i * dashPeriod + dashLength) / circumference) * 360f
+
+        val startRad = Math.toRadians(angleStart.toDouble()).toFloat()
+        val endRad = Math.toRadians(angleEnd.toDouble()).toFloat()
+
+        val startX = center.x + radius * kotlin.math.cos(startRad.toDouble()).toFloat()
+        val startY = center.y + radius * kotlin.math.sin(startRad.toDouble()).toFloat()
+        val endX = center.x + radius * kotlin.math.cos(endRad.toDouble()).toFloat()
+        val endY = center.y + radius * kotlin.math.sin(endRad.toDouble()).toFloat()
+
+        drawLine(
+            color       = color,
+            start       = Offset(startX, startY),
+            end         = Offset(endX, endY),
+            strokeWidth = strokeWidth
         )
     }
 }

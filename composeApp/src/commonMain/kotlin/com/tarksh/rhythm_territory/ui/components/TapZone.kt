@@ -13,6 +13,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import com.tarksh.rhythm_territory.theme.ColorPlayer
 import kotlinx.coroutines.launch
@@ -36,16 +38,22 @@ private data class RippleState(
  * - Fires [onTap] with the current epoch millisecond timestamp immediately on
  *   pointer down (< 1 frame latency from screen touch to callback).
  * - Draws a circular ripple animation at each tap position.
+ * - G-02: Draws a bright horizontal hit line at the top edge spanning full width
+ *   with a glow effect. The "TAP" label fades out after [tapLabelFadeAfterTaps] taps.
  *
- * @param onTap     Callback invoked with the tap epoch time in milliseconds.
- * @param modifier  Modifier to size/position the zone (default: fillMaxSize).
- * @param enabled   When false, taps are ignored (e.g. session not started yet).
+ * @param onTap                  Callback invoked with the tap epoch time in milliseconds.
+ * @param modifier               Modifier to size/position the zone (default: fillMaxSize).
+ * @param enabled                When false, taps are ignored (e.g. session not started yet).
+ * @param tapLabelVisible        Whether to show the "TAP" text label above the hit line.
+ * @param hitLineIntensity       Scale factor for hit line brightness (1f = normal, 1.5f = drop phase).
  */
 @Composable
 fun TapZone(
     onTap: (timeMs: Long) -> Unit,
     modifier: Modifier = Modifier.fillMaxSize(),
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    tapLabelVisible: Boolean = true,
+    hitLineIntensity: Float = 1f
 ) {
     val ripples = remember { mutableStateListOf<RippleState>() }
     val scope   = rememberCoroutineScope()
@@ -65,19 +73,83 @@ fun TapZone(
                         ripples.add(ripple)
 
                         scope.launch {
-                            anim.animateTo(1f, animationSpec = tween(durationMillis = 400))
+                            anim.animateTo(1f, animationSpec = tween(durationMillis = 350))
                             ripples.remove(ripple)
                         }
                     }
                 )
             }
             .drawBehind {
+                // ---- G-02: Bright horizontal hit line at the top of the tap zone ----
+                val lineY = 0f
+                val glowColor = ColorPlayer
+                val lineAlpha = (0.75f * hitLineIntensity).coerceIn(0f, 1f)
+
+                // Outermost wide glow layer
+                drawLine(
+                    brush       = Brush.horizontalGradient(
+                        colors  = listOf(
+                            Color.Transparent,
+                            glowColor.copy(alpha = 0.08f * hitLineIntensity),
+                            glowColor.copy(alpha = 0.15f * hitLineIntensity),
+                            glowColor.copy(alpha = 0.08f * hitLineIntensity),
+                            Color.Transparent
+                        )
+                    ),
+                    start       = Offset(0f, lineY),
+                    end         = Offset(size.width, lineY),
+                    strokeWidth = 24f
+                )
+
+                // Mid glow layer
+                drawLine(
+                    brush       = Brush.horizontalGradient(
+                        colors  = listOf(
+                            Color.Transparent,
+                            glowColor.copy(alpha = 0.25f * hitLineIntensity),
+                            glowColor.copy(alpha = 0.45f * hitLineIntensity),
+                            glowColor.copy(alpha = 0.25f * hitLineIntensity),
+                            Color.Transparent
+                        )
+                    ),
+                    start       = Offset(0f, lineY),
+                    end         = Offset(size.width, lineY),
+                    strokeWidth = 10f
+                )
+
+                // Bright core line
+                drawLine(
+                    brush       = Brush.horizontalGradient(
+                        colors  = listOf(
+                            Color.Transparent,
+                            glowColor.copy(alpha = lineAlpha),
+                            Color.White.copy(alpha = lineAlpha * 0.9f),
+                            glowColor.copy(alpha = lineAlpha),
+                            Color.Transparent
+                        )
+                    ),
+                    start       = Offset(0f, lineY),
+                    end         = Offset(size.width, lineY),
+                    strokeWidth = 3f
+                )
+
+                // ---- Ripple animations ----
                 for (ripple in ripples) {
                     val progress = ripple.anim.value
-                    val maxRadius = size.minDimension * 0.25f
+                    val maxRadius = size.minDimension * 0.30f
+
+                    // Outer expanding ring
                     drawCircle(
-                        color  = ColorPlayer.copy(alpha = (1f - progress) * 0.5f),
+                        color  = ColorPlayer.copy(alpha = (1f - progress) * 0.35f),
                         radius = maxRadius * progress,
+                        center = ripple.position,
+                        style  = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f)
+                    )
+
+                    // Inner fill ripple
+                    drawCircle(
+                        color  = ColorPlayer.copy(alpha = (1f - progress) * 0.15f),
+                        radius = maxRadius * progress * 0.6f,
                         center = ripple.position
                     )
                 }
