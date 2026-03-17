@@ -5,9 +5,12 @@ import androidx.lifecycle.viewModelScope
 import com.tarksh.rhythm_territory.audio.RhythmAudioEngine
 import com.tarksh.rhythm_territory.engine.BeatGenerator
 import com.tarksh.rhythm_territory.engine.GameSession
+import com.tarksh.rhythm_territory.engine.GhostEngine
+import com.tarksh.rhythm_territory.engine.TerritoryEngine
 import com.tarksh.rhythm_territory.model.AppState
 import com.tarksh.rhythm_territory.model.BeatMap
 import com.tarksh.rhythm_territory.model.Ghost
+import com.tarksh.rhythm_territory.model.HexCell
 import com.tarksh.rhythm_territory.model.TapResult
 import com.tarksh.rhythm_territory.persistence.StateStore
 import com.tarksh.rhythm_territory.util.DateUtils
@@ -179,14 +182,52 @@ class GameViewModel(
             },
             onComplete = { record ->
                 viewModelScope.launch {
-                    val recordWithDay = record.copy(dayIndex = dayIndex)
-                    val streakCount = DateUtils.calculateStreak(
-                        _appState.value.playHistory + recordWithDay
+                    val currentState = _appState.value
+
+                    // Convert AppState.hexGrid (List<List<HexCell>>) → HexGrid (Array<Array<HexCell>>)
+                    val hexGridArray = if (currentState.hexGrid.isEmpty()) {
+                        TerritoryEngine.initGrid(7, 5)
+                    } else {
+                        Array(currentState.hexGrid.size) { r ->
+                            Array(currentState.hexGrid[r].size) { c ->
+                                currentState.hexGrid[r][c]
+                            }
+                        }
+                    }
+
+                    // Apply session result: accuracy → territory delta + new grid
+                    val (updatedGrid, territoryDeltaObj) = TerritoryEngine.applySessionResult(
+                        grid = hexGridArray,
+                        accuracyPct = record.accuracyPct,
+                        tapResults = record.tapHistory
                     )
-                    val updated = _appState.value.copy(
+
+                    // Generate ghosts and resolve contestation
+                    val ghosts = GhostEngine.generateGhosts(
+                        beatSeed = beatMap.seed,
+                        tapCount = record.tapHistory.size.coerceAtLeast(1)
+                    )
+                    val finalGrid = TerritoryEngine.resolveContestation(
+                        hexGrid = updatedGrid,
+                        playerAccuracy = record.accuracyPct,
+                        ghosts = ghosts
+                    )
+
+                    // Convert HexGrid back to List<List<HexCell>> for AppState
+                    val newHexGridList = finalGrid.map { row -> row.toList() }
+
+                    val recordWithTerritory = record.copy(
+                        dayIndex = dayIndex,
+                        territoryDelta = territoryDeltaObj.delta
+                    )
+                    val streakCount = DateUtils.calculateStreak(
+                        currentState.playHistory + recordWithTerritory
+                    )
+                    val updated = currentState.copy(
                         lastPlayedDate = effectiveToday,
                         streakCount = streakCount,
-                        playHistory = (_appState.value.playHistory + recordWithDay).toMutableList()
+                        hexGrid = newHexGridList,
+                        playHistory = (currentState.playHistory + recordWithTerritory).toMutableList()
                     )
                     _appState.value = updated
                     saveState()
