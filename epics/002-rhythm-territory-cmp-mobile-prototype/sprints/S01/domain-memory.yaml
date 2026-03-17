@@ -11,7 +11,7 @@
 
 version: "1.0"
 created: "2026-03-16T16:35:00Z"
-last_updated: "2026-03-17T04:44:59Z"
+last_updated: "2026-03-17T04:49:15Z"
 goal:
   original_prompt: "Port KMP game engine — models, SeededRandom, BeatGenerator, TerritoryEngine, GhostEngine, ScoringEngine + unit tests"
   expanded_description: |
@@ -78,7 +78,7 @@ features:
   - id: "S01-F003"
     name: "BeatGenerator"
     description: "BeatGenerator.kt: generate(seed: String): BeatMap. 4-phase structure (SlowOpen, LockIn, Drop, Hold), BPM 90-130 from seed, tap target generation with syncopation. Must match JS generateBeat() output."
-    status: "untested"
+    status: "in_progress"
     test_file: "composeApp/src/commonTest/kotlin/com/tarksh/rhythm_territory/BeatGeneratorTest.kt"
     impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/engine/BeatGenerator.kt"
     priority: 3
@@ -93,16 +93,16 @@ features:
   - id: "S01-F004"
     name: "TerritoryEngine"
     description: "TerritoryEngine.kt: initGrid() 7x5 with default ownership layout, calculateDelta(tapResults) using weights + scale_factor + MAX_GAIN/MAX_LOSS, applyDelta(grid, delta). Must match JS territory formula exactly."
-    status: "untested"
+    status: "passing"
     test_file: "composeApp/src/commonTest/kotlin/com/tarksh/rhythm_territory/TerritoryEngineTest.kt"
     impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/engine/TerritoryEngine.kt"
     priority: 4
     dependencies: ["S01-F001"]
     domain: "backend"
     last_attempt:
-      timestamp: null
+      timestamp: "2026-03-17T04:49:06Z"
       agent: null
-      result: null
+      result: passing
       error: null
     attempts: []
   - id: "S01-F005"
@@ -123,7 +123,7 @@ features:
   - id: "S01-F006"
     name: "ScoringEngine"
     description: "ScoringEngine.kt: classify(tapMs, targetMs, calibrationOffsetMs): TapTier. Combo multiplier logic (escalates at 4, 8, 16 streak). calculateAccuracy(tapResults): Float (0.0-1.0)."
-    status: "untested"
+    status: "in_progress"
     test_file: "composeApp/src/commonTest/kotlin/com/tarksh/rhythm_territory/ScoringEngineTest.kt"
     impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/engine/ScoringEngine.kt"
     priority: 6
@@ -147,6 +147,11 @@ log:
     action: completed_feature
     result: Implemented S01-F001 data models and S01-F002 SeededRandom. 29 tests passing (14 models + 15 PRNG). Added kotlinx-serialization. All 7 verified seeds produce correct BPM via mulberry32 port.
     feature_id: S01-F002
+  - timestamp: "2026-03-17T04:49:12Z"
+    agent: worker
+    action: completed_feature
+    result: 'Implemented TerritoryEngine.kt and TerritoryEngineTest.kt. Port of territory-engine.js: initGrid 7x5 with ownership layout, calculateTerritoryDelta with weights+SCALE_FACTOR, applySessionResult, getNeighbors with even/odd offset hex dirs, gridToSaved/gridFromSaved. Fixed pre-existing ScoringEngineTest colon-in-backtick compile errors. All tests pass.'
+    feature_id: S01-F004
 tried: {}
 current:
   feature_id: null
