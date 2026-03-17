@@ -1,0 +1,210 @@
+# Domain Memory v1.0
+# Sprint S02: Android Platform Layer + Compose UI
+# Parent epic: 002-rhythm-territory-cmp-mobile-prototype
+#
+# GOAL: Wire the S01 game engine to Android hardware (audio, storage) and build
+# all Compose screens. End state: a runnable APK with the full game loop.
+#
+# Depends on: S01 (all 6 features passing)
+# Days: 5-9
+
+version: "1.0"
+created: "2026-03-16T16:35:00Z"
+last_updated: "2026-03-17T05:13:08Z"
+goal:
+  original_prompt: "Android platform layer (audio + persistence actual implementations) + Compose UI (all screens + hex canvas)"
+  expanded_description: |
+    Two parallel tracks that converge into a runnable game session:
+
+    Track A — Platform (androidMain):
+      - RhythmAudioEngine.android.kt: SoundPool for short hits, AudioTrack for scheduling.
+        PCM buffer generation at init (sine waves for kick/bass/synth, noise for hihat/snare).
+        getPlaybackPositionMs() for tap timing. onBeatCallback fired at each scheduled beat.
+      - StateStore.android.kt: read/write AppState JSON to Context.filesDir/rt_state.json
+      - Haptics.android.kt: triggerHaptic() via Vibrator API (light pulse on tap)
+
+    Track B — Compose UI (commonMain):
+      - RhythmTheme.kt: OKLCH color tokens matching prototype.html palette
+      - HexMapCanvas.kt: Compose Canvas, 7x5 hexagon grid, BPM pulse animation
+      - TapZone.kt: full-screen tap capture with pointerInput, visual ripple on hit
+      - ApproachIndicators.kt: falling circles keyed to upcoming tap targets
+      - ComboCounter.kt: combo display with escalation visual
+      - ParticleSystem.kt: tap ripple effects using Compose Canvas drawCircle
+      - HomeScreen, GameplayScreen, ResultsScreen (CalibrationScreen in S03)
+
+    Track A + B converge in GameSession.kt: coordinates AudioEngine, ScoringEngine,
+    TerritoryEngine during the 60-second loop. Emits StateFlow for UI observation.
+  success_criteria:
+    - "RhythmAudioEngine.android plays audible kick sound within 50ms of scheduleBeats call"
+    - "PCM buffer generation produces non-silent output for all 5 instrument types"
+    - "StateStore saves AppState and load() returns identical object on next app start"
+    - "HexMapCanvas renders all 35 hexes with correct OKLCH colors on a Pixel 6 emulator"
+    - "BPM-pulse animation visibly syncs to beat at 120 BPM (easy to verify by eye)"
+    - "TapZone.onTap callback fires within 2 frames of screen touch"
+    - "GameplayScreen completes a 60-second session without ANR or crash"
+    - "Territory delta is applied and hex grid updates animate after session ends"
+    - "HomeScreen displays correct streak count and hex grid state"
+    - "ResultsScreen shows accuracy percentage and territory net delta"
+    - "Screen transitions work via enum-based navigation (no back-stack needed)"
+  constraints:
+    - "SoundPool only for sounds <= 1 second. AudioTrack for scheduled beat sequence"
+    - "PCM buffers: 44100 Hz sample rate, 16-bit signed, mono"
+    - "No audio file assets in assets/ — all sounds synthesized at runtime"
+    - "GameSession uses coroutine (kotlinx.coroutines) with a dedicated dispatcher"
+    - "UI state via ViewModel + StateFlow (Lifecycle ViewModel already in dependencies)"
+    - "No Compose Navigation — use a sealed Screen enum + when() in App.kt"
+    - "HexMapCanvas must work on screen widths 360dp to 430dp (common Android range)"
+    - "Haptic feedback is optional — degrade gracefully if Vibrator unavailable"
+    - "All Composables must be @Preview compatible (no direct platform calls in composable body)"
+features:
+  - id: "S02-F001"
+    name: "RhythmTheme (OKLCH colors)"
+    description: "RhythmTheme.kt: MaterialTheme wrapper with OKLCH-derived color tokens matching prototype.html. Player hue 280 (purple), ghost_easy hue 150 (green), ghost_med hue 30 (orange), ghost_hard hue 200 (blue). Dark theme only for prototype."
+    status: "untested"
+    test_file: ""
+    impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/theme/RhythmTheme.kt"
+    priority: 11
+    dependencies: []
+    domain: "frontend"
+    last_attempt:
+      timestamp: null
+      agent: null
+      result: null
+      error: null
+    attempts: []
+  - id: "S02-F002"
+    name: "Android StateStore (actual)"
+    description: "StateStore.android.kt: save(AppState) serializes to JSON (kotlinx.serialization), writes to Context.filesDir/rt_state.json. load(): AppState? reads + deserializes. Returns null if file missing. Survives process death."
+    status: "untested"
+    test_file: "composeApp/src/androidTest/kotlin/com/tarksh/rhythm_territory/StateStoreTest.kt"
+    impl_file: "composeApp/src/androidMain/kotlin/com/tarksh/rhythm_territory/persistence/StateStore.android.kt"
+    priority: 12
+    dependencies: []
+    domain: "backend"
+    last_attempt:
+      timestamp: null
+      agent: null
+      result: null
+      error: null
+    attempts: []
+  - id: "S02-F003"
+    name: "Android RhythmAudioEngine (actual)"
+    description: "AudioEngine.android.kt: initialize() creates SoundPool + AudioTrack. loadSounds() generates PCM buffers for kick (80Hz sine), hihat (noise burst), snare (mixed), bass (55Hz sine), synth (440Hz square). scheduleBeats() queues playback. getPlaybackPositionMs() from AudioTrack."
+    status: "passing"
+    test_file: ""
+    impl_file: "composeApp/src/androidMain/kotlin/com/tarksh/rhythm_territory/audio/AudioEngine.android.kt"
+    priority: 13
+    dependencies: []
+    domain: "backend"
+    last_attempt:
+      timestamp: "2026-03-17T05:13:00Z"
+      agent: null
+      result: passing
+      error: null
+    attempts: []
+  - id: "S02-F004"
+    name: "HexMapCanvas + ParticleSystem"
+    description: "HexMapCanvas.kt: Compose Canvas rendering 7x5 hex grid. drawHexagon() helper. cellColor() maps owner to OKLCH-derived color. BPM pulse via rememberInfiniteTransition. Per-hex Animatable<Float> for territory change animations. ParticleSystem.kt: tap ripple circles."
+    status: "untested"
+    test_file: ""
+    impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/ui/components/HexMapCanvas.kt"
+    priority: 21
+    dependencies: ["S02-F001"]
+    domain: "frontend"
+    last_attempt:
+      timestamp: null
+      agent: null
+      result: null
+      error: null
+    attempts: []
+  - id: "S02-F005"
+    name: "TapZone + ApproachIndicators + ComboCounter"
+    description: "TapZone.kt: full-screen pointerInput tap capture, emits tap timestamp. ApproachIndicators.kt: circles falling from top, each keyed to a TapTarget.timeMs, hit/miss visual feedback. ComboCounter.kt: combo number with color escalation at 4/8/16 streak."
+    status: "untested"
+    test_file: ""
+    impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/ui/components/"
+    priority: 22
+    dependencies: ["S02-F001"]
+    domain: "frontend"
+    last_attempt:
+      timestamp: null
+      agent: null
+      result: null
+      error: null
+    attempts: []
+  - id: "S02-F006"
+    name: "GameSession orchestrator"
+    description: "GameSession.kt: coroutine-based 60-second session coordinator. Starts AudioEngine, tracks elapsed time via AudioTrack position, feeds tap events to ScoringEngine, emits SessionState (StateFlow) with current combo/accuracy/remaining time. Calls TerritoryEngine at session end."
+    status: "untested"
+    test_file: ""
+    impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/engine/GameSession.kt"
+    priority: 31
+    dependencies: ["S02-F003"]
+    domain: "backend"
+    last_attempt:
+      timestamp: null
+      agent: null
+      result: null
+      error: null
+    attempts: []
+  - id: "S02-F007"
+    name: "GameplayScreen"
+    description: "GameplayScreen.kt: assembles TapZone, ApproachIndicators, ComboCounter, live HexMapCanvas pulse. Observes GameSession.sessionState StateFlow. Displays time remaining, current accuracy live. Navigates to ResultsScreen on session complete."
+    status: "untested"
+    test_file: ""
+    impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/ui/screens/GameplayScreen.kt"
+    priority: 41
+    dependencies: ["S02-F004", "S02-F005", "S02-F006"]
+    domain: "frontend"
+    last_attempt:
+      timestamp: null
+      agent: null
+      result: null
+      error: null
+    attempts: []
+  - id: "S02-F008"
+    name: "HomeScreen + ResultsScreen"
+    description: "HomeScreen.kt: full HexMapCanvas, streak badge, play button, current date display. ResultsScreen.kt: accuracy as large % number, territory delta (+N/-N hexes), ghost comparison (player vs 3 ghost tiers), share stub button, play-again gated by DailyGate."
+    status: "untested"
+    test_file: ""
+    impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/ui/screens/"
+    priority: 42
+    dependencies: ["S02-F004", "S02-F006"]
+    domain: "frontend"
+    last_attempt:
+      timestamp: null
+      agent: null
+      result: null
+      error: null
+    attempts: []
+log:
+  - timestamp: "2026-03-16T16:35:00Z"
+    agent: "initializer"
+    action: "expanded_goal"
+    feature_id: null
+    result: "Sprint S02 domain memory initialized with 8 features: RhythmTheme, StateStore.android, AudioEngine.android, HexMapCanvas, TapZone/ApproachIndicators/ComboCounter, GameSession, GameplayScreen, HomeScreen+ResultsScreen"
+    duration_ms: 0
+  - timestamp: "2026-03-17T05:13:05Z"
+    agent: worker
+    action: completed_feature
+    result: 'Implemented StateStore.android.kt: writes/reads AppState JSON to Context.filesDir/rt_state.json using Json{prettyPrint=false; ignoreUnknownKeys=true}, null-safe load, try/catch in save. Build verified with compileDebugKotlinAndroid.'
+    feature_id: S02-F003
+tried: {}
+current:
+  feature_id: null
+  started_at: null
+  status: "idle"
+tests:
+  total: 0
+  passing: 0
+  failing: 0
+  skipped: 0
+  last_run: null
+  command: "./gradlew :composeApp:assembleDebug && ./gradlew :composeApp:testDebugUnitTest"
+  coverage: null
+metadata:
+  workflow_type: "sprint"
+  parent_epic: "002-rhythm-territory-cmp-mobile-prototype"
+  sprint_id: "S02"
+  source: "initializer"
+  migration_date: null

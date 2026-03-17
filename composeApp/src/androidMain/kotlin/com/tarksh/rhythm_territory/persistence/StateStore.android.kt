@@ -1,24 +1,36 @@
 package com.tarksh.rhythm_territory.persistence
 
+import android.content.Context
 import com.tarksh.rhythm_territory.model.AppState
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.io.File
+
+private val json = Json {
+    prettyPrint = false
+    ignoreUnknownKeys = true
+}
 
 actual class StateStore actual constructor(context: Any) {
 
-    private val prefs = (context as android.content.Context)
-        .getSharedPreferences("rhythm_territory_state", android.content.Context.MODE_PRIVATE)
+    private val stateFile: File = File((context as Context).filesDir, "rt_state.json")
 
     actual fun save(state: AppState) {
-        val json = Json.encodeToString(state)
-        prefs.edit().putString("app_state", json).apply()
+        try {
+            val encoded = json.encodeToString(state)
+            stateFile.writeText(encoded, Charsets.UTF_8)
+        } catch (_: Exception) {
+            // Never propagate — persistence failures are non-fatal
+        }
     }
 
     actual fun load(): AppState? {
-        val json = prefs.getString("app_state", null) ?: return null
         return try {
-            Json.decodeFromString<AppState>(json)
-        } catch (e: Exception) {
+            if (!stateFile.exists()) return null
+            val text = stateFile.readText(Charsets.UTF_8)
+            json.decodeFromString<AppState>(text)
+        } catch (_: Exception) {
+            // Corrupt or unreadable file — treat as missing
             null
         }
     }
