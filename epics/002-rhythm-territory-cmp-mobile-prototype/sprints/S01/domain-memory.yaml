@@ -11,7 +11,7 @@
 
 version: "1.0"
 created: "2026-03-16T16:35:00Z"
-last_updated: "2026-03-17T04:49:48Z"
+last_updated: "2026-03-17T04:49:51Z"
 goal:
   original_prompt: "Port KMP game engine — models, SeededRandom, BeatGenerator, TerritoryEngine, GhostEngine, ScoringEngine + unit tests"
   expanded_description: |
