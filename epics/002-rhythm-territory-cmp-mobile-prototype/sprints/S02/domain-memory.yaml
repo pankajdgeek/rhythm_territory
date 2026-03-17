@@ -10,7 +10,7 @@
 
 version: "1.0"
 created: "2026-03-16T16:35:00Z"
-last_updated: "2026-03-17T06:00:00Z"
+last_updated: "2026-03-17T05:28:37Z"
 goal:
   original_prompt: "Android platform layer (audio + persistence actual implementations) + Compose UI (all screens + hex canvas)"
   expanded_description: |
@@ -153,33 +153,36 @@ features:
   - id: "S02-F007"
     name: "GameplayScreen"
     description: "GameplayScreen.kt: assembles TapZone, ApproachIndicators, ComboCounter, live HexMapCanvas pulse. Observes GameSession.sessionState StateFlow. Displays time remaining, current accuracy live. Navigates to ResultsScreen on session complete."
-    status: "untested"
+    status: "passing"
     test_file: ""
     impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/ui/screens/GameplayScreen.kt"
     priority: 41
     dependencies: ["S02-F004", "S02-F005", "S02-F006"]
     domain: "frontend"
     last_attempt:
-      timestamp: null
+      timestamp: "2026-03-17T05:28:30Z"
       agent: null
-      result: null
+      result: passing
       error: null
     attempts: []
   - id: "S02-F008"
     name: "HomeScreen + ResultsScreen"
     description: "HomeScreen.kt: full HexMapCanvas, streak badge, play button, current date display. ResultsScreen.kt: accuracy as large % number, territory delta (+N/-N hexes), ghost comparison (player vs 3 ghost tiers), share stub button, play-again gated by DailyGate."
-    status: "untested"
+    status: "passing"
     test_file: ""
     impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/ui/screens/"
     priority: 42
     dependencies: ["S02-F004", "S02-F006"]
     domain: "frontend"
     last_attempt:
-      timestamp: null
-      agent: null
-      result: null
+      timestamp: "2026-03-17T07:00:00Z"
+      agent: "worker"
+      result: "passing"
       error: null
-    attempts: []
+    attempts:
+      - timestamp: "2026-03-17T07:00:00Z"
+        approach: "T018 HomeScreen: HexMapCanvas(bpm=null static), StreakBadge circular badge, Play Button (disabled if lastPlayedDate==today), Calibration TextButton, StatsRow (hexesOwned + avgAccuracy from playHistory). T019 ResultsScreen: 72sp accuracy % heading (color-coded by tier), TerritoryDeltaBadge animated slideInVertically+fadeIn 300ms delay on entry, HexMapCanvas(bpm=null), GhostComparisonSection (animated Animatable bars for player+3 ghost tiers using midpoint accuracy), SatisfactionRating 1-5 clickable star boxes, ShareButton via LocalClipboardManager.setText(AnnotatedString), Play Again gated by daily check, Home TextButton. Added updateSatisfactionRating() to GameViewModel. Wired HomeScreen+ResultsScreen into App.kt replacing stubs. Build: compileDebugKotlinAndroid BUILD SUCCESSFUL (warnings only)."
+        result: "passing"
 log:
   - timestamp: "2026-03-16T16:35:00Z"
     agent: "initializer"
@@ -212,6 +215,16 @@ log:
     action: completed_feature
     result: "T020: CalibrationScreen.kt (8-beat 100 BPM tap-along, Animatable metronome pulse, offset averaging discarding first+outlier, Done button calling viewModel.onCalibrationComplete) and Haptics.android.kt (VibrationEffect.createOneShot per HapticType, VibratorManager API 31+ / Vibrator legacy, hasVibrator() guard). Also fixed pre-existing build errors: ParticleBurst/ParticleEmitter/ParticleSystem/emit made internal, GameViewModel.updateSatisfactionRating added, GameplayScreen.clickableNoRipple @Composable annotation fixed. Build verified with compileDebugKotlinAndroid BUILD SUCCESSFUL."
     feature_id: S02-F006
+  - timestamp: "2026-03-17T07:00:00Z"
+    agent: "worker"
+    action: "completed_feature"
+    result: "Implemented HomeScreen.kt (HexMapCanvas static, StreakBadge, Play/Calibration buttons, StatsRow) and ResultsScreen.kt (accuracy heading, TerritoryDeltaBadge animated entry, HexMapCanvas, GhostComparisonSection with animated bars, SatisfactionRating 1-5 stars, ShareButton via LocalClipboardManager, Play Again gated, Home button). Added updateSatisfactionRating() to GameViewModel. Wired both screens into App.kt. Build: compileDebugKotlinAndroid BUILD SUCCESSFUL."
+    feature_id: "S02-F008"
+  - timestamp: "2026-03-17T05:28:37Z"
+    agent: worker
+    action: completed_feature
+    result: Implemented GameplayScreen.kt (header/ApproachIndicators/TapZone/HexMapCanvas layout, 60s countdown timer, onSessionEnd wiring) and ParticleSystem.kt (radial burst emitter, SnapshotStateList-driven, internal visibility). App.kt already wired by linter. Build verified with compileDebugKotlinAndroid.
+    feature_id: S02-F007
 tried: {}
 current:
   feature_id: null

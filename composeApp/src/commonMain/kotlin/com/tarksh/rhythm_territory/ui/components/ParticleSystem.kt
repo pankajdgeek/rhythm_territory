@@ -34,7 +34,7 @@ private const val PARTICLE_SPREAD      = 80f
 private const val PARTICLE_DURATION_MS = 500
 
 /** A single active particle burst. All fields immutable after creation. */
-private data class ParticleBurst(
+internal data class ParticleBurst(
     val origin: Offset,
     val color:  Color,
     val angles: List<Float>,
