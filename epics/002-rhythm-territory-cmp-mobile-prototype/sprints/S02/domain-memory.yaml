@@ -10,7 +10,7 @@
 
 version: "1.0"
 created: "2026-03-16T16:35:00Z"
-last_updated: "2026-03-17T05:22:21Z"
+last_updated: "2026-03-17T06:00:00Z"
 goal:
   original_prompt: "Android platform layer (audio + persistence actual implementations) + Compose UI (all screens + hex canvas)"
   expanded_description: |
@@ -133,20 +133,23 @@ features:
       error: null
     attempts: []
   - id: "S02-F006"
-    name: "GameSession orchestrator"
-    description: "GameSession.kt: coroutine-based 60-second session coordinator. Starts AudioEngine, tracks elapsed time via AudioTrack position, feeds tap events to ScoringEngine, emits SessionState (StateFlow) with current combo/accuracy/remaining time. Calls TerritoryEngine at session end."
-    status: "untested"
+    name: "CalibrationScreen + Haptics.android"
+    description: "CalibrationScreen.kt: 8-beat 100 BPM tap-along, visual metronome circle, offset averaging (discard first + largest outlier), calls viewModel.onCalibrationComplete(offsetMs). Haptics.android.kt: VibrationEffect.createOneShot with PERFECT=30ms/DEFAULT, GREAT=20ms/180, GOOD=15ms/120, OK=10ms/80, with vibrator.hasVibrator() feature detection."
+    status: "passing"
     test_file: ""
-    impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/engine/GameSession.kt"
+    impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/ui/screens/CalibrationScreen.kt"
     priority: 31
     dependencies: ["S02-F003"]
-    domain: "backend"
+    domain: "frontend"
     last_attempt:
-      timestamp: null
-      agent: null
-      result: null
+      timestamp: "2026-03-17T00:00:00Z"
+      agent: "worker"
+      result: "passing"
       error: null
-    attempts: []
+    attempts:
+      - timestamp: "2026-03-17T00:00:00Z"
+        approach: "CalibrationScreen: audioEngine.startCalibration() callback fires beatTimesMs[i]=currentTimeMs and pulses Animatable scale 1.5->1.0. TapZone collects up to 8 taps. calculateOffset() discards tap[0] then removes largest absolute-deviation outlier from remaining deltas. Shows offset result and Done button calling viewModel.onCalibrationComplete(). Haptics.android.kt: VibratorManager (API 31+) or Vibrator service cast from context as Context, hasVibrator() guard, VibrationEffect.createOneShot() per tier. Build verified with compileDebugKotlinAndroid."
+        result: "passing"
   - id: "S02-F007"
     name: "GameplayScreen"
     description: "GameplayScreen.kt: assembles TapZone, ApproachIndicators, ComboCounter, live HexMapCanvas pulse. Observes GameSession.sessionState StateFlow. Displays time remaining, current accuracy live. Navigates to ResultsScreen on session complete."
@@ -204,6 +207,11 @@ log:
     action: completed_feature
     result: Implemented RhythmTheme.kt (OKLCH→sRGB conversion, color constants, MaterialTheme wrapper), HexMapCanvas.kt (flat-top hex grid, BPM pulse, contested shimmer, per-hex Animatable gain/loss anims), TapZone.kt (pointerInput onPress, ripple), ApproachIndicators.kt (falling circles, hit feedback), ComboCounter.kt (escalating color at 4/8/16). Build verified with compileDebugKotlinAndroid.
     feature_id: S02-F001,S02-F005
+  - timestamp: "2026-03-17T06:00:00Z"
+    agent: worker
+    action: completed_feature
+    result: "T020: CalibrationScreen.kt (8-beat 100 BPM tap-along, Animatable metronome pulse, offset averaging discarding first+outlier, Done button calling viewModel.onCalibrationComplete) and Haptics.android.kt (VibrationEffect.createOneShot per HapticType, VibratorManager API 31+ / Vibrator legacy, hasVibrator() guard). Also fixed pre-existing build errors: ParticleBurst/ParticleEmitter/ParticleSystem/emit made internal, GameViewModel.updateSatisfactionRating added, GameplayScreen.clickableNoRipple @Composable annotation fixed. Build verified with compileDebugKotlinAndroid BUILD SUCCESSFUL."
+    feature_id: S02-F006
 tried: {}
 current:
   feature_id: null

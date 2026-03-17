@@ -7,6 +7,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.tarksh.rhythm_territory.ui.screens.CalibrationScreen
+import com.tarksh.rhythm_territory.ui.screens.GameplayScreen
+import com.tarksh.rhythm_territory.ui.screens.HomeScreen
+import com.tarksh.rhythm_territory.ui.screens.ResultsScreen
 
 // ===== Screen enum =====
 
@@ -40,10 +44,10 @@ fun App(
 
     MaterialTheme {
         when (screen) {
-            AppScreen.Home        -> HomeScreenStub(vm)
-            AppScreen.Gameplay    -> GameplayScreenStub(vm)
-            AppScreen.Results     -> ResultsScreenStub(vm)
-            AppScreen.Calibration -> CalibrationScreenStub(vm)
+            AppScreen.Home        -> HomeScreen(viewModel = vm)
+            AppScreen.Gameplay    -> GameplayScreen(viewModel = vm)
+            AppScreen.Results     -> ResultsScreen(viewModel = vm)
+            AppScreen.Calibration -> CalibrationScreen(audioEngine = vm.audioEngine, viewModel = vm)
             AppScreen.DailyGate   -> DailyGateScreenStub(vm)
         }
     }

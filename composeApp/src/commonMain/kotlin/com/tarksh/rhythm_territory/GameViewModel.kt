@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
  */
 class GameViewModel(
     private val stateStore: StateStore,
-    private val audioEngine: RhythmAudioEngine
+    val audioEngine: RhythmAudioEngine
 ) : ViewModel() {
 
     // ===== Navigation =====
@@ -71,6 +71,16 @@ class GameViewModel(
     }
 
     // ===== Calibration =====
+
+    /** Update the satisfaction rating for the most recent session record and persist. */
+    fun updateSatisfactionRating(rating: Int) {
+        val history = _appState.value.playHistory.toMutableList()
+        if (history.isNotEmpty()) {
+            history[history.lastIndex] = history.last().copy(satisfactionRating = rating)
+            _appState.value = _appState.value.copy(playHistory = history)
+            saveState()
+        }
+    }
 
     /** Store the measured latency offset returned from CalibrationScreen. */
     fun onCalibrationComplete(offsetMs: Long) {
