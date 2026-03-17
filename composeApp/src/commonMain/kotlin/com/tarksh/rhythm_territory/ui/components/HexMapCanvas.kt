@@ -10,6 +10,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
@@ -22,6 +23,8 @@ import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import com.tarksh.rhythm_territory.model.HexCell
 import com.tarksh.rhythm_territory.model.HexPos
+import com.tarksh.rhythm_territory.model.TapResult
+import com.tarksh.rhythm_territory.model.TapTier
 import com.tarksh.rhythm_territory.theme.ColorHexUnownedStroke
 import com.tarksh.rhythm_territory.theme.ownerColor
 import kotlin.math.cos
@@ -110,12 +113,17 @@ private fun modulateBrightness(base: Color, factor: Float): Color = Color(
  * - **Contested shimmer**: contested cells alternate lightness ±0.12 on a 250 ms cycle.
  * - **Gain/loss**: per-hex [Animatable] tracks play a 300 ms fade-in/out when a cell
  *   transitions between owned and unowned (driven externally via [hexAnimations]).
+ * - **G-04: Reactive tap flash**: recent good taps cause player-owned hexes to briefly
+ *   pulse brighter when [lastTapResult] is PERFECT, GREAT, or GOOD.
+ * - **G-09: DROP phase intensity**: [isDropPhase] doubles pulse speed and increases glow.
  *
  * @param grid          2-D grid of [HexCell] values. Row-major, up to 7 rows × 5 cols.
  * @param bpm           Current beats-per-minute for the pulse animation. Null = no pulse.
  * @param modifier      Compose [Modifier] applied to the [Canvas].
  * @param hexAnimations Optional snapshot-state map for per-hex gain/loss animation values.
  *                      Key = [HexPos], value = [Animatable]<Float, AnimationVector1D> in [0, 1].
+ * @param lastTapResult The most recent tap result (used for G-04 reactive hex flash).
+ * @param isDropPhase   True when the session is in the DROP phase — increases visual intensity.
  */
 @Composable
 fun HexMapCanvas(
@@ -123,14 +131,27 @@ fun HexMapCanvas(
     bpm: Int?,
     modifier: Modifier = Modifier,
     hexAnimations: SnapshotStateMap<HexPos, Animatable<Float, AnimationVector1D>> =
-        remember { mutableStateMapOf() }
+        remember { mutableStateMapOf() },
+    lastTapResult: TapResult? = null,
+    isDropPhase: Boolean = false
 ) {
     // ---- BPM pulse ----
-    val pulsePeriodMs = if (bpm != null && bpm > 0) (60_000f / bpm).toInt() else 1000
+    // G-09: DROP phase doubles pulse speed for urgency
+    val pulsePeriodMs = if (bpm != null && bpm > 0) {
+        val basePeriod = (60_000f / bpm).toInt()
+        if (isDropPhase) (basePeriod * 0.5f).toInt() else basePeriod
+    } else {
+        if (isDropPhase) 400 else 1000
+    }
+
+    // G-09: DROP phase expands brightness range for more dramatic pulse
+    val pulseMin = if (isDropPhase) 0.85f else 0.92f
+    val pulseMax = if (isDropPhase) 1.20f else 1.08f
+
     val infiniteTransition = rememberInfiniteTransition(label = "bpm-pulse")
     val pulseBrightness by infiniteTransition.animateFloat(
-        initialValue  = 0.92f,
-        targetValue   = 1.08f,
+        initialValue  = pulseMin,
+        targetValue   = pulseMax,
         animationSpec = infiniteRepeatable(
             animation  = tween(durationMillis = pulsePeriodMs / 2, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
@@ -139,15 +160,31 @@ fun HexMapCanvas(
     )
 
     // ---- Contested shimmer ----
+    val shimmerSpeed = if (isDropPhase) 180 else 250  // G-09: faster shimmer in DROP
     val shimmerBrightness by infiniteTransition.animateFloat(
         initialValue  = 0.88f,
         targetValue   = 1.12f,
         animationSpec = infiniteRepeatable(
-            animation  = tween(durationMillis = 250, easing = LinearEasing),
+            animation  = tween(durationMillis = shimmerSpeed, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "shimmer"
     )
+
+    // ---- G-04: Tap flash animation for reactive hex response ----
+    val tapFlashAnim = remember { Animatable(0f) }
+    val lastTapTier = lastTapResult?.tier
+    // Trigger flash on good taps (PERFECT, GREAT, GOOD)
+    LaunchedEffect(lastTapResult) {
+        if (lastTapTier == TapTier.PERFECT || lastTapTier == TapTier.GREAT || lastTapTier == TapTier.GOOD) {
+            tapFlashAnim.snapTo(1f)
+            tapFlashAnim.animateTo(0f, animationSpec = tween(durationMillis = 350, easing = LinearEasing))
+        } else if (lastTapTier == TapTier.MISS) {
+            // Dim flash on miss
+            tapFlashAnim.snapTo(-0.3f)
+            tapFlashAnim.animateTo(0f, animationSpec = tween(durationMillis = 400, easing = LinearEasing))
+        }
+    }
 
     Canvas(modifier = modifier) {
         val canvasWidth = size.width
@@ -179,10 +216,27 @@ fun HexMapCanvas(
                 }
 
                 // Apply contested shimmer on top of pulse
-                val displayColor = if (cell.contested) {
+                val shimmerColor = if (cell.contested) {
                     modulateBrightness(pulseColor, shimmerBrightness)
                 } else {
                     pulseColor
+                }
+
+                // G-04: Apply tap flash — player-owned hexes light up on good taps,
+                // dim slightly on misses. Non-player owned hexes are not affected.
+                val displayColor = if (cell.owner == "player") {
+                    val flashValue = tapFlashAnim.value
+                    if (flashValue > 0f) {
+                        // Brighten on good tap
+                        modulateBrightness(shimmerColor, 1f + flashValue * 0.4f)
+                    } else if (flashValue < 0f) {
+                        // Darken on miss
+                        modulateBrightness(shimmerColor, 1f + flashValue * 0.2f)
+                    } else {
+                        shimmerColor
+                    }
+                } else {
+                    shimmerColor
                 }
 
                 // Apply per-hex gain/loss animation alpha overlay
@@ -193,9 +247,19 @@ fun HexMapCanvas(
 
                 drawPath(path, color = finalColor, style = Fill)
 
+                // G-04: Extra glow ring on player hexes when there's a fresh good tap
+                val flashGlow = tapFlashAnim.value
+                if (cell.owner == "player" && flashGlow > 0.05f) {
+                    drawPath(
+                        path  = path,
+                        color = finalColor.copy(alpha = flashGlow * 0.35f),
+                        style = Stroke(width = hexSize * 0.12f)
+                    )
+                }
+
                 // Stroke
                 val strokeColor = if (cell.owner != null) {
-                    displayColor.copy(alpha = 0.4f)
+                    displayColor.copy(alpha = 0.45f)
                 } else {
                     ColorHexUnownedStroke
                 }
