@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tarksh.rhythm_territory.AppScreen
 import com.tarksh.rhythm_territory.GameViewModel
-import com.tarksh.rhythm_territory.currentDateString
 import com.tarksh.rhythm_territory.model.SessionRecord
 import com.tarksh.rhythm_territory.theme.ColorBackground
 import com.tarksh.rhythm_territory.theme.ColorPlayer
@@ -57,7 +56,7 @@ import com.tarksh.rhythm_territory.theme.ColorTextSecondary
 fun HomeScreen(viewModel: GameViewModel) {
     val appState by viewModel.appState.collectAsState()
 
-    val today = currentDateString()
+    val today = com.tarksh.rhythm_territory.util.DateUtils.effectiveTodayString(appState)
     val hasPlayedToday = appState.lastPlayedDate == today
 
     // Compute stats
@@ -122,7 +121,7 @@ fun HomeScreen(viewModel: GameViewModel) {
 
         // ---- Play button ----
         Button(
-            onClick = { viewModel.startSession() },
+            onClick = { viewModel.onPlayTapped() },
             enabled = !hasPlayedToday,
             modifier = Modifier
                 .fillMaxWidth()

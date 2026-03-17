@@ -8,6 +8,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.tarksh.rhythm_territory.ui.screens.CalibrationScreen
+import com.tarksh.rhythm_territory.ui.screens.DailyGateScreen
 import com.tarksh.rhythm_territory.ui.screens.GameplayScreen
 import com.tarksh.rhythm_territory.ui.screens.HomeScreen
 import com.tarksh.rhythm_territory.ui.screens.ResultsScreen
@@ -48,7 +49,7 @@ fun App(
             AppScreen.Gameplay    -> GameplayScreen(viewModel = vm)
             AppScreen.Results     -> ResultsScreen(viewModel = vm)
             AppScreen.Calibration -> CalibrationScreen(audioEngine = vm.audioEngine, viewModel = vm)
-            AppScreen.DailyGate   -> DailyGateScreenStub(vm)
+            AppScreen.DailyGate   -> DailyGateScreen(viewModel = vm)
         }
     }
 }

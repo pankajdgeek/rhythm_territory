@@ -10,6 +10,7 @@ import com.tarksh.rhythm_territory.model.BeatMap
 import com.tarksh.rhythm_territory.model.Ghost
 import com.tarksh.rhythm_territory.model.TapResult
 import com.tarksh.rhythm_territory.persistence.StateStore
+import com.tarksh.rhythm_territory.util.DateUtils
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -89,6 +90,70 @@ class GameViewModel(
         navigate(AppScreen.Home)
     }
 
+    // ===== Daily gate logic =====
+
+    /**
+     * Returns true if the player has already played on the effective today.
+     * Uses DateUtils.effectiveTodayString() so simulated mode is respected.
+     */
+    fun hasPlayedToday(): Boolean {
+        val effectiveToday = DateUtils.effectiveTodayString(_appState.value)
+        return _appState.value.lastPlayedDate == effectiveToday
+    }
+
+    /**
+     * Returns true if the 7-day pack is complete (simulated mode: day offset >= 6).
+     */
+    fun isPackComplete(): Boolean {
+        val state = _appState.value
+        return state.simulatedDailyStartDate != null && state.simulatedDayOffset >= 6
+    }
+
+    /**
+     * Returns the beat seed to use for the current day.
+     *
+     * - Simulated mode: BEAT_SEEDS[dayIdx] where dayIdx is clamped to [0, 6]
+     * - Real mode: effectiveTodayString is used directly as seed (same behaviour as before)
+     */
+    fun currentBeatSeed(): String {
+        val state = _appState.value
+        val effectiveToday = DateUtils.effectiveTodayString(state)
+        val startDate = state.simulatedDailyStartDate
+        return if (startDate != null) {
+            val rawIdx = DateUtils.daysBetween(startDate, effectiveToday).coerceIn(0, 6)
+            BeatGenerator.BEAT_SEEDS[rawIdx]
+        } else {
+            effectiveToday
+        }
+    }
+
+    /**
+     * Called when the Play button is tapped on HomeScreen.
+     *
+     * - If the player already played today → navigate to DailyGate.
+     * - Otherwise → start a new session.
+     */
+    fun onPlayTapped() {
+        if (isPackComplete() || hasPlayedToday()) {
+            navigate(AppScreen.DailyGate)
+        } else {
+            startSession()
+        }
+    }
+
+    /**
+     * Advance simulated day by 1, save, and navigate to Home.
+     * Only valid when simulatedDailyStartDate is set.
+     */
+    fun advanceSimulatedDay() {
+        val state = _appState.value
+        if (state.simulatedDailyStartDate == null) return
+        val newOffset = (state.simulatedDayOffset + 1).coerceAtMost(6)
+        _appState.value = state.copy(simulatedDayOffset = newOffset)
+        saveState()
+        navigate(AppScreen.Home)
+    }
+
     // ===== Session lifecycle =====
 
     /**
@@ -96,9 +161,14 @@ class GameViewModel(
      * Navigates to Gameplay after wiring up callbacks.
      */
     fun startSession() {
-        val today = currentDateString()
-        val beatMap: BeatMap = BeatGenerator.generate(today)
+        val effectiveToday = DateUtils.effectiveTodayString(_appState.value)
+        val seed = currentBeatSeed()
+        val beatMap: BeatMap = BeatGenerator.generate(seed)
         val calibrationOffset = _appState.value.calibrationOffsetMs
+
+        val dayIndex: Int? = _appState.value.simulatedDailyStartDate?.let { startDate ->
+            DateUtils.daysBetween(startDate, effectiveToday).coerceIn(0, 6)
+        }
 
         val session = GameSession(
             beatMap = beatMap,
@@ -109,10 +179,14 @@ class GameViewModel(
             },
             onComplete = { record ->
                 viewModelScope.launch {
+                    val recordWithDay = record.copy(dayIndex = dayIndex)
+                    val streakCount = DateUtils.calculateStreak(
+                        _appState.value.playHistory + recordWithDay
+                    )
                     val updated = _appState.value.copy(
-                        lastPlayedDate = today,
-                        streakCount = _appState.value.streakCount + 1,
-                        playHistory = (_appState.value.playHistory + record).toMutableList()
+                        lastPlayedDate = effectiveToday,
+                        streakCount = streakCount,
+                        playHistory = (_appState.value.playHistory + recordWithDay).toMutableList()
                     )
                     _appState.value = updated
                     saveState()
