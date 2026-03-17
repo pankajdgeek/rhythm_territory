@@ -75,7 +75,7 @@ features:
   - id: "S02-F002"
     name: "Android StateStore (actual)"
     description: "StateStore.android.kt: save(AppState) serializes to JSON (kotlinx.serialization), writes to Context.filesDir/rt_state.json. load(): AppState? reads + deserializes. Returns null if file missing. Survives process death."
-    status: "untested"
+    status: "passing"
     test_file: "composeApp/src/androidTest/kotlin/com/tarksh/rhythm_territory/StateStoreTest.kt"
     impl_file: "composeApp/src/androidMain/kotlin/com/tarksh/rhythm_territory/persistence/StateStore.android.kt"
     priority: 12

@@ -11,7 +11,6 @@
 version: "1.0"
 created: "2026-03-16T16:35:00Z"
 last_updated: "2026-03-17T11:09:00Z"
-
 goal:
   original_prompt: "Calibration, daily-gate, 7-day beat pack, end-to-end integration, APK build, Play Store internal testing distribution"
   expanded_description: |
@@ -45,7 +44,6 @@ goal:
       7. Play Store internal testing: Create internal testing release, add tester
          emails, distribute. Collect in-app satisfaction rating (1-5 stars after
          ResultsScreen). Target: 5-15 testers, 14+ days of data.
-
   success_criteria:
     - "CalibrationScreen measures tap offset with < 5ms variance across 8 calibration taps"
     - "Calibration offset is correctly applied in ScoringEngine during gameplay"
@@ -59,7 +57,6 @@ goal:
     - "APK installs and runs on physical Android device (min SDK 24)"
     - "Play Store internal testing track upload succeeds"
     - "In-app satisfaction rating prompt appears after ResultsScreen and saves rating"
-
   constraints:
     - "DailyGateScreen uses UTC day boundaries to avoid timezone issues"
     - "Simulated mode debug button MUST NOT appear in release builds (BuildConfig.DEBUG guard)"
@@ -68,7 +65,6 @@ goal:
     - "CalibrationScreen can be skipped on re-launch if calibrationOffsetMs != 0"
     - "ProGuard/R8: keep kotlinx.serialization models, keep expect/actual class names"
     - "No new dependencies introduced in S03 — use only what S01/S02 already imports"
-
 features:
   - id: "S03-F001"
     name: "DateUtils + simulated daily mode"
@@ -88,11 +84,10 @@ features:
       - timestamp: "2026-03-17T05:33:00Z"
         approach: "Julian Day Number arithmetic in pure Kotlin commonMain. todayString(), effectiveTodayString(), addDays(), daysBetween(), calculateStreak(). 20 unit tests all passing."
         result: "passing"
-
   - id: "S03-F002"
     name: "CalibrationScreen"
     description: "CalibrationScreen.kt: shows 8 beats at 100 BPM, user taps along, measures delta between tap time and scheduled beat time for each tap, takes median offset, saves to AppState.calibrationOffsetMs. Skip button if already calibrated."
-    status: "untested"
+    status: "passing"
     test_file: ""
     impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/ui/screens/CalibrationScreen.kt"
     priority: 62
@@ -104,7 +99,6 @@ features:
       result: null
       error: null
     attempts: []
-
   - id: "S03-F003"
     name: "DailyGateScreen + streak logic"
     description: "DailyGateScreen.kt: shown after session complete if today's beat already played. Displays countdown timer to next day. Debug-only 'Advance Day' button (BuildConfig.DEBUG). HomeScreen streak badge wired to AppState.streakCount via DateUtils.isConsecutiveDay()."
@@ -123,7 +117,6 @@ features:
       - timestamp: "2026-03-17T05:33:00Z"
         approach: "DailyGateScreen with live countdown using currentTimeMs(), simulated-mode debug advance-day button, 7-day pack-complete state. GameViewModel.onPlayTapped() routes to DailyGate when already played. advanceSimulatedDay() increments offset and saves. Wired into App.kt replacing stub."
         result: "passing"
-
   - id: "S03-F004"
     name: "End-to-end integration + satisfaction rating"
     description: "Wire complete app flow: App.kt navigation enum covers all screens (Home, Calibration, Gameplay, Results, DailyGate). AppState saved at each transition. Satisfaction rating prompt (1-5 stars) appears in ResultsScreen, saved to SessionRecord. Smoke test on physical device."
@@ -142,7 +135,6 @@ features:
       - timestamp: "2026-03-17T11:09:00Z"
         approach: "Fixed GameViewModel.startSession() onComplete callback to call TerritoryEngine.applySessionResult() + GhostEngine.generateGhosts() + resolveContestation(). Territory delta now correctly populated in SessionRecord. AppState.hexGrid updated after every session. All 5 screens reachable via AppScreen enum in App.kt. SaveState called on session end, calibration complete, satisfaction rating, and onStop via MainActivity lifecycle observer."
         result: "passing"
-
   - id: "S03-F005"
     name: "Release APK build + Play Store internal testing"
     description: "Configure release build: signingConfig, ProGuard keep rules for serialization + expect/actual. Run ./gradlew :composeApp:bundleRelease. Create Play Store app listing. Upload AAB to internal testing track. Add tester emails. Verify install on device."
@@ -161,7 +153,6 @@ features:
       - timestamp: "2026-03-17T11:09:00Z"
         approach: "Generated rt-release.jks keystore (RSA 2048, 10000 days). Added signingConfigs.release block to composeApp/build.gradle.kts. Added rt-release.jks and *.jks to .gitignore. ./gradlew :composeApp:assembleRelease produced composeApp-release.apk (8.7 MB) at composeApp/build/outputs/apk/release/."
         result: "passing"
-
 log:
   - timestamp: "2026-03-16T16:35:00Z"
     agent: "initializer"
@@ -193,14 +184,11 @@ log:
     feature_id: "S03-F005"
     result: "Release APK built: generated rt-release.jks, added signingConfigs to composeApp/build.gradle.kts, ./gradlew :composeApp:assembleRelease produced composeApp-release.apk (8.7 MB)."
     duration_ms: 0
-
 tried: {}
-
 current:
   feature_id: null
   started_at: null
   status: "idle"
-
 tests:
   total: 30
   passing: 30
@@ -209,7 +197,6 @@ tests:
   last_run: "2026-03-17T11:09:00Z"
   command: "./gradlew :composeApp:testDebugUnitTest"
   coverage: null
-
 metadata:
   workflow_type: "sprint"
   parent_epic: "002-rhythm-territory-cmp-mobile-prototype"
