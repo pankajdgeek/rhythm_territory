@@ -1,17 +1,75 @@
 package com.tarksh.rhythm_territory
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.tarksh.rhythm_territory.theme.RhythmTheme
 import com.tarksh.rhythm_territory.ui.screens.CalibrationScreen
 import com.tarksh.rhythm_territory.ui.screens.DailyGateScreen
 import com.tarksh.rhythm_territory.ui.screens.GameplayScreen
 import com.tarksh.rhythm_territory.ui.screens.HomeScreen
 import com.tarksh.rhythm_territory.ui.screens.ResultsScreen
+
+// ===== Screen transitions (X-05) =====
+
+/**
+ * Returns the [ContentTransform] for the given screen navigation pair.
+ *
+ * - Home → Gameplay: fade (entering the arena feel)
+ * - Gameplay → Results: slide left (forward progression)
+ * - Results → Home: slide right + fade (returning to map)
+ * - Home → Calibration: slide up (entering a settings overlay)
+ * - Calibration → Home: slide down (dismissing overlay)
+ * - All other transitions: crossfade
+ */
+private fun screenTransition(from: AppScreen, to: AppScreen): ContentTransform {
+    val durationMs = 300
+    return when {
+        // Home → Gameplay: fade in/out
+        from == AppScreen.Home && to == AppScreen.Gameplay ->
+            fadeIn(animationSpec = tween(durationMs)) togetherWith
+            fadeOut(animationSpec = tween(durationMs))
+
+        // Gameplay → Results: slide left (new screen enters from right, old exits left)
+        from == AppScreen.Gameplay && to == AppScreen.Results ->
+            slideInHorizontally(animationSpec = tween(durationMs)) { it } togetherWith
+            slideOutHorizontally(animationSpec = tween(durationMs)) { -it }
+
+        // Results → Home: slide right + fade (back to map)
+        from == AppScreen.Results && to == AppScreen.Home ->
+            (slideInHorizontally(animationSpec = tween(durationMs)) { -it } +
+             fadeIn(animationSpec = tween(durationMs))) togetherWith
+            (slideOutHorizontally(animationSpec = tween(durationMs)) { it } +
+             fadeOut(animationSpec = tween(durationMs)))
+
+        // Home → Calibration: slide up
+        from == AppScreen.Home && to == AppScreen.Calibration ->
+            slideInVertically(animationSpec = tween(durationMs)) { it } togetherWith
+            slideOutVertically(animationSpec = tween(durationMs)) { -it }
+
+        // Calibration → Home: slide down
+        from == AppScreen.Calibration && to == AppScreen.Home ->
+            slideInVertically(animationSpec = tween(durationMs)) { -it } togetherWith
+            slideOutVertically(animationSpec = tween(durationMs)) { it }
+
+        // Default: crossfade
+        else ->
+            fadeIn(animationSpec = tween(durationMs)) togetherWith
+            fadeOut(animationSpec = tween(durationMs))
+    }
+}
 
 // ===== Screen enum =====
 
@@ -42,41 +100,24 @@ fun App(
     }
 
     val screen by vm.currentScreen.collectAsState()
+    val appState by vm.appState.collectAsState()
 
-    MaterialTheme {
-        when (screen) {
-            AppScreen.Home        -> HomeScreen(viewModel = vm)
-            AppScreen.Gameplay    -> GameplayScreen(viewModel = vm)
-            AppScreen.Results     -> ResultsScreen(viewModel = vm)
-            AppScreen.Calibration -> CalibrationScreen(audioEngine = vm.audioEngine, viewModel = vm)
-            AppScreen.DailyGate   -> DailyGateScreen(viewModel = vm)
+    RhythmTheme(playerHue = appState.playerHue) {
+        // X-05: Screen transitions — slide/fade between screens
+        AnimatedContent(
+            targetState = screen,
+            transitionSpec = {
+                screenTransition(initialState, targetState)
+            },
+            label = "screen-transition"
+        ) { targetScreen ->
+            when (targetScreen) {
+                AppScreen.Home        -> HomeScreen(viewModel = vm)
+                AppScreen.Gameplay    -> GameplayScreen(viewModel = vm)
+                AppScreen.Results     -> ResultsScreen(viewModel = vm)
+                AppScreen.Calibration -> CalibrationScreen(audioEngine = vm.audioEngine, viewModel = vm)
+                AppScreen.DailyGate   -> DailyGateScreen(viewModel = vm)
+            }
         }
     }
-}
-
-// ===== Placeholder composables (replaced in T014-T020) =====
-
-@Composable
-private fun HomeScreenStub(vm: GameViewModel) {
-    Text("Home")
-}
-
-@Composable
-private fun GameplayScreenStub(vm: GameViewModel) {
-    Text("Gameplay")
-}
-
-@Composable
-private fun ResultsScreenStub(vm: GameViewModel) {
-    Text("Results")
-}
-
-@Composable
-private fun CalibrationScreenStub(vm: GameViewModel) {
-    Text("Calibration")
-}
-
-@Composable
-private fun DailyGateScreenStub(vm: GameViewModel) {
-    Text("DailyGate")
 }

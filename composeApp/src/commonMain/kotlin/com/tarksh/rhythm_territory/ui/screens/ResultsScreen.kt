@@ -268,11 +268,11 @@ fun ResultsScreen(viewModel: GameViewModel) {
                     colors = ButtonDefaults.buttonColors(containerColor = ColorPlayer)
                 ) {
                     Text(
-                        text = "PLAY AGAIN",
+                        text = "Play Again",
                         color = ColorTextPrimary,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 2.sp
+                        letterSpacing = 0.5.sp
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))

@@ -565,11 +565,11 @@ private fun PulsingPlayButton(viewModel: GameViewModel) {
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "PLAY",
+                    text = "Play",
                     color = ColorTextPrimary,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 4.sp
+                    letterSpacing = 1.sp
                 )
             }
         }
