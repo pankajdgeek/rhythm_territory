@@ -1,0 +1,200 @@
+# Domain Memory v1.0
+# Sprint S03: Integration, Polish, and Distribution
+# Parent epic: 002-rhythm-territory-cmp-mobile-prototype
+#
+# GOAL: Close all integration gaps, add calibration + daily gate, load the
+# 7-day beat pack, build a signed APK, and upload to Play Store internal testing.
+#
+# Depends on: S01 (all passing) + S02 (all passing)
+# Days: 10-14
+
+version: "1.0"
+created: "2026-03-16T16:35:00Z"
+last_updated: "2026-03-17T05:33:00Z"
+
+goal:
+  original_prompt: "Calibration, daily-gate, 7-day beat pack, end-to-end integration, APK build, Play Store internal testing distribution"
+  expanded_description: |
+    Sprint S03 takes the S02 runnable build to a distributable prototype.
+
+    Features:
+      1. CalibrationScreen: 8-beat tap-along, calculates average tap offset vs
+         scheduled beat time, stores in AppState.calibrationOffsetMs. ScoringEngine
+         applies this offset to classify future taps.
+
+      2. DailyGateScreen: Shown after a completed session. Displays time until next
+         playable beat (next calendar day in real mode, or manual advance in simulated
+         mode). Blocks re-play of today's beat.
+
+      3. 7-day beat pack + simulated daily mode: Pre-define 7 seeds ('2026-03-18'
+         through '2026-03-24'). Simulated mode advances AppState.simulatedDailyStartDate
+         with a debug button (not shown to real testers). Allows playtest team to
+         experience 7 consecutive days in one sitting.
+
+      4. End-to-end integration: Full flow HomeScreen → CalibrationScreen (first run)
+         → GameplayScreen → ResultsScreen → DailyGateScreen → HomeScreen (next day).
+         AppState persists correctly across all transitions. Streak increments on
+         consecutive-day plays.
+
+      5. DateUtils.kt: dayIndex(date) using epoch days, isConsecutiveDay() for streak
+         detection. Must work correctly for timezone edge cases (use UTC).
+
+      6. APK build: Release build configuration, signing config, ProGuard rules.
+         Build a signed APK or AAB for Play Store upload.
+
+      7. Play Store internal testing: Create internal testing release, add tester
+         emails, distribute. Collect in-app satisfaction rating (1-5 stars after
+         ResultsScreen). Target: 5-15 testers, 14+ days of data.
+
+  success_criteria:
+    - "CalibrationScreen measures tap offset with < 5ms variance across 8 calibration taps"
+    - "Calibration offset is correctly applied in ScoringEngine during gameplay"
+    - "DailyGateScreen blocks re-play and shows accurate countdown to next day"
+    - "Simulated daily advance button correctly increments play date by 1 day"
+    - "All 7 pre-loaded seeds produce different BPMs (verified against beat-generator.js table)"
+    - "Streak increments correctly after two consecutive days of play"
+    - "Full flow HomeScreen → Gameplay → Results → Gate → Home works without crash"
+    - "AppState is correctly persisted at every screen transition"
+    - "Release APK builds without error using ./gradlew :composeApp:assembleRelease"
+    - "APK installs and runs on physical Android device (min SDK 24)"
+    - "Play Store internal testing track upload succeeds"
+    - "In-app satisfaction rating prompt appears after ResultsScreen and saves rating"
+
+  constraints:
+    - "DailyGateScreen uses UTC day boundaries to avoid timezone issues"
+    - "Simulated mode debug button MUST NOT appear in release builds (BuildConfig.DEBUG guard)"
+    - "7-day seed list is hardcoded in DateUtils or BeatSeeds object — no server call"
+    - "Satisfaction rating stored in SessionRecord.satisfactionRating (already in model)"
+    - "CalibrationScreen can be skipped on re-launch if calibrationOffsetMs != 0"
+    - "ProGuard/R8: keep kotlinx.serialization models, keep expect/actual class names"
+    - "No new dependencies introduced in S03 — use only what S01/S02 already imports"
+
+features:
+  - id: "S03-F001"
+    name: "DateUtils + simulated daily mode"
+    description: "DateUtils.kt: todayUtc(): String (ISO date), dayIndex(date): Long (epoch days since 2026-01-01), isConsecutiveDay(last, today): Boolean. BeatSeeds.kt: 7 hardcoded date seeds. AppState.simulatedDailyStartDate for playtesting date advancement."
+    status: "passing"
+    test_file: "composeApp/src/commonTest/kotlin/com/tarksh/rhythm_territory/DateUtilsTest.kt"
+    impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/util/DateUtils.kt"
+    priority: 61
+    dependencies: []
+    domain: "backend"
+    last_attempt:
+      timestamp: "2026-03-17T05:33:00Z"
+      agent: "worker"
+      result: "passing"
+      error: null
+    attempts:
+      - timestamp: "2026-03-17T05:33:00Z"
+        approach: "Julian Day Number arithmetic in pure Kotlin commonMain. todayString(), effectiveTodayString(), addDays(), daysBetween(), calculateStreak(). 20 unit tests all passing."
+        result: "passing"
+
+  - id: "S03-F002"
+    name: "CalibrationScreen"
+    description: "CalibrationScreen.kt: shows 8 beats at 100 BPM, user taps along, measures delta between tap time and scheduled beat time for each tap, takes median offset, saves to AppState.calibrationOffsetMs. Skip button if already calibrated."
+    status: "untested"
+    test_file: ""
+    impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/ui/screens/CalibrationScreen.kt"
+    priority: 62
+    dependencies: ["S03-F001"]
+    domain: "frontend"
+    last_attempt:
+      timestamp: null
+      agent: null
+      result: null
+      error: null
+    attempts: []
+
+  - id: "S03-F003"
+    name: "DailyGateScreen + streak logic"
+    description: "DailyGateScreen.kt: shown after session complete if today's beat already played. Displays countdown timer to next day. Debug-only 'Advance Day' button (BuildConfig.DEBUG). HomeScreen streak badge wired to AppState.streakCount via DateUtils.isConsecutiveDay()."
+    status: "passing"
+    test_file: ""
+    impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/ui/screens/DailyGateScreen.kt"
+    priority: 63
+    dependencies: ["S03-F001"]
+    domain: "frontend"
+    last_attempt:
+      timestamp: "2026-03-17T05:33:00Z"
+      agent: "worker"
+      result: "passing"
+      error: null
+    attempts:
+      - timestamp: "2026-03-17T05:33:00Z"
+        approach: "DailyGateScreen with live countdown using currentTimeMs(), simulated-mode debug advance-day button, 7-day pack-complete state. GameViewModel.onPlayTapped() routes to DailyGate when already played. advanceSimulatedDay() increments offset and saves. Wired into App.kt replacing stub."
+        result: "passing"
+
+  - id: "S03-F004"
+    name: "End-to-end integration + satisfaction rating"
+    description: "Wire complete app flow: App.kt navigation enum covers all screens (Home, Calibration, Gameplay, Results, DailyGate). AppState saved at each transition. Satisfaction rating prompt (1-5 stars) appears in ResultsScreen, saved to SessionRecord. Smoke test on physical device."
+    status: "untested"
+    test_file: ""
+    impl_file: "composeApp/src/commonMain/kotlin/com/tarksh/rhythm_territory/App.kt"
+    priority: 71
+    dependencies: ["S03-F002", "S03-F003"]
+    domain: "general"
+    last_attempt:
+      timestamp: null
+      agent: null
+      result: null
+      error: null
+    attempts: []
+
+  - id: "S03-F005"
+    name: "Release APK build + Play Store internal testing"
+    description: "Configure release build: signingConfig, ProGuard keep rules for serialization + expect/actual. Run ./gradlew :composeApp:bundleRelease. Create Play Store app listing. Upload AAB to internal testing track. Add tester emails. Verify install on device."
+    status: "untested"
+    test_file: ""
+    impl_file: "composeApp/build.gradle.kts"
+    priority: 81
+    dependencies: ["S03-F004"]
+    domain: "general"
+    last_attempt:
+      timestamp: null
+      agent: null
+      result: null
+      error: null
+    attempts: []
+
+log:
+  - timestamp: "2026-03-16T16:35:00Z"
+    agent: "initializer"
+    action: "expanded_goal"
+    feature_id: null
+    result: "Sprint S03 domain memory initialized with 5 features: DateUtils+simulated mode, CalibrationScreen, DailyGateScreen+streak, end-to-end integration+satisfaction rating, release APK + Play Store upload"
+    duration_ms: 0
+  - timestamp: "2026-03-17T05:33:00Z"
+    agent: "worker"
+    action: "completed_feature"
+    feature_id: "S03-F001"
+    result: "DateUtils.kt implemented with Julian Day arithmetic: todayString, effectiveTodayString, addDays, daysBetween, calculateStreak. 20 unit tests passing. Commit c9ff49b."
+    duration_ms: 0
+  - timestamp: "2026-03-17T05:33:00Z"
+    agent: "worker"
+    action: "completed_feature"
+    feature_id: "S03-F003"
+    result: "DailyGateScreen.kt with countdown, debug advance-day button, pack-complete state. GameViewModel updated: currentBeatSeed(), onPlayTapped(), advanceSimulatedDay(), streak via DateUtils. App.kt stub replaced. Commit c9ff49b."
+    duration_ms: 0
+
+tried: {}
+
+current:
+  feature_id: null
+  started_at: null
+  status: "idle"
+
+tests:
+  total: 20
+  passing: 20
+  failing: 0
+  skipped: 0
+  last_run: "2026-03-17T05:33:00Z"
+  command: "./gradlew :composeApp:testDebugUnitTest"
+  coverage: null
+
+metadata:
+  workflow_type: "sprint"
+  parent_epic: "002-rhythm-territory-cmp-mobile-prototype"
+  sprint_id: "S03"
+  source: "initializer"
+  migration_date: null
